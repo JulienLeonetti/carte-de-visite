@@ -1,69 +1,73 @@
 ﻿import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-700.css";
 import "./style.css";
 import { media } from "./config";
+const camera = document.querySelector("video")!;
 const get = (id: string) => document.getElementById(id)!;
-const sound = get("sound"),
-  status = get("status"),
-  stage = get("stage");
-let gain: GainNode | undefined;
-let enabled = true;
-function volume() {
-  if (gain) gain.gain.value = enabled ? media.volume : 0;
+const status = get("status"),
+  sound = get("sound");
+const preview = new URLSearchParams(location.search).has("demo");
+let audio: AudioContext | undefined,
+  enabled = false,
+  active = false;
+function sync() {
+  if (!audio) return;
+  if (active && enabled) void audio.resume();
+  else void audio.suspend();
 }
-sound.onclick = () => {
-  enabled = !enabled;
-  volume();
-  sound.setAttribute("aria-pressed", String(enabled));
-  sound.title = enabled ? "Couper le son" : "Activer le son";
-};
-async function garden(audio: AudioContext) {
-  gain = audio.createGain();
-  gain.connect(audio.destination);
-  volume();
-  const source = audio.createBufferSource();
-  source.buffer = await audio.decodeAudioData(
-    await (await fetch(media.sound)).arrayBuffer(),
-  );
-  source.loop = true;
-  source.connect(gain);
-  source.start();
-}
-async function launch(preview: boolean) {
-  document.body.classList.add("running");
-  status.textContent = "Préparation de la scène…";
+sound.onclick = async () => {
   try {
-    let audio: AudioContext | undefined;
-    try {
-      audio = new AudioContext();
-      await audio.resume();
-      await audio.suspend();
-      void garden(audio).catch(() => {
-        sound.hidden = true;
-      });
-    } catch {
-      sound.hidden = true;
-      audio = undefined;
-    }
-    const { experience } = await import("./experience");
-    await experience(preview, stage, status, audio);
+    enabled = !enabled;
+    sound.setAttribute("aria-pressed", String(enabled));
+    sound.setAttribute("aria-label", enabled ? "Couper le son" : "Activer le son");
+    if (audio) return sync();
+    audio = new AudioContext();
+    await audio.resume();
+    sync();
+    const gain = audio.createGain();
+    gain.gain.value = media.volume;
+    gain.connect(audio.destination);
+    const source = audio.createBufferSource();
+    source.buffer = await audio.decodeAudioData(await (await fetch(media.sound)).arrayBuffer());
+    source.loop = true;
+    source.connect(gain);
+    source.start();
+  } catch {
+    sound.hidden = true;
+  }
+};
+async function openCamera() {
+  if (preview) {
+    camera.remove();
+    get("back").hidden = false;
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) throw Error("Caméra indisponible");
+  camera.srcObject = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" } },
+    audio: false,
+  });
+  await camera.play();
+  status.textContent = "Initialisation du suivi…";
+}
+async function launch() {
+  try {
+    const feed = openCamera();
+    const [, { experience }] = await Promise.all([feed, import("./experience")]);
+    await experience(preview, get("stage"), status, (value) => {
+      active = value;
+      document.body.classList.toggle("active", value);
+      sync();
+    });
   } catch (error) {
     console.error(error);
-    stage
-      .querySelectorAll("video")
-      .forEach((v) =>
-        (v.srcObject as MediaStream | null)
-          ?.getTracks()
-          .forEach((t) => t.stop()),
-      );
+    (camera.srcObject as MediaStream | null)?.getTracks().forEach((t) => t.stop());
+    document.body.className = "error";
     status.textContent = preview
-      ? "Aperçu indisponible. Vérifiez WebGL et rechargez la page."
-      : "Caméra indisponible. Autorisez son accès en HTTPS ou essayez l’aperçu.";
-    get("retry").hidden = preview;
+      ? "WebGL indisponible sur ce navigateur."
+      : error instanceof DOMException && error.name === "NotAllowedError"
+        ? "Autorisez la caméra dans les réglages du site."
+        : "Impossible de lancer la caméra ou le suivi.";
+    get("fallback").hidden = false;
   }
 }
-get("start").onclick = () => launch(false);
-get("demo").onclick = () => launch(true);
-get("exit").onclick = () => location.assign(location.pathname);
-get("retry").onclick = () => location.assign("?demo");
-if (location.search === "?demo") get("demo").focus();
+void launch();

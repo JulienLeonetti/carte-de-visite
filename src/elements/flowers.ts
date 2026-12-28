@@ -1,103 +1,63 @@
 ﻿import {
-  MeshStandardMaterial,
+  Mesh,
+  MeshBasicMaterial,
+  TorusGeometry,
+  Group,
   InstancedMesh,
-  SphereGeometry,
   Object3D,
-  DoubleSide,
-  PlaneGeometry,
+  OctahedronGeometry,
 } from "three";
 import { blooms, palette, card } from "../config";
 import { Layer, ease } from "../lifecycle";
-const tau = Math.PI * 2;
-// Surface courbe effilée à la base et arrondie au bout.
-function petals(count: number) {
-  const geo = new PlaneGeometry(1, 1, 8, 10),
-    pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) * 2,
-      y = pos.getY(i) + 0.5;
-    pos.setXYZ(
-      i,
-      x * Math.sqrt(1 - (2 * y - 1) ** 2) * (0.31 + 0.22 * y),
-      y,
-      0.13 * x * x * Math.sin(Math.PI * y) +
-        0.17 * y * y -
-        0.07 * Math.sin(Math.PI * y),
-    );
-  }
-  geo.computeVertexNormals();
-  const mesh = new InstancedMesh(
-    geo,
-    new MeshStandardMaterial({
-      color: palette.gold,
-      side: DoubleSide,
-      roughness: 0.65,
-    }),
-    count,
-  );
-  mesh.frustumCulled = false;
-  return mesh;
-}
+
+// Un seul anneau elliptique répété autour de chaque centre imprimé.
 export class Flowers extends Layer {
-  private leaves = petals(blooms.reduce((n, b) => n + b[4], 0));
-  private cores = new InstancedMesh(
-    new SphereGeometry(1, 16, 10),
-    new MeshStandardMaterial({ color: palette.green }),
-    blooms.length,
-  );
-  private obj = new Object3D();
   async load() {
-    this.cores.frustumCulled = false;
-    this.node.add(this.leaves, this.cores);
-  }
-  update(p: number, t: number) {
-    let k = 0;
-    const o = this.obj;
-    blooms.forEach(([x, y, r, angle, n], i) => {
-      const u = ease((p - (0.38 * i) / blooms.length) / 0.62),
-        s = r * 0.001 * u;
-      o.position.set(x * 0.001 - 0.5, card.ratio / 2 - y * 0.001, s * 0.12);
-      o.rotation.set(0, 0, 0, "ZXY");
-      o.scale.set(s * 0.23, s * 0.2, s * 0.185);
-      o.updateMatrix();
-      this.cores.setMatrixAt(i, o.matrix);
-      o.scale.set(s, s, s);
-      for (let j = 0; j < n; j++) {
-        o.rotation.set(
-          (1 - u) * 1.28 + 0.09 + 0.075 * Math.sin(t * 1.3 + i + j),
-          0.1,
-          (angle * Math.PI) / 180 + (j * tau) / n,
-          "ZXY",
-        );
-        o.updateMatrix();
-        this.leaves.setMatrixAt(k++, o.matrix);
+    const ring = new TorusGeometry(0.47, 0.018, 5, 32);
+    const neon = new MeshBasicMaterial({ color: palette.gold });
+    for (const [x, y, r, angle, count] of blooms) {
+      const flower = new Group();
+      flower.position.set(x / 1000 - 0.5, card.ratio / 2 - y / 1000, 0);
+      flower.scale.setScalar(r / 1000);
+      for (let i = 0; i < count; i++) {
+        const a = (angle * Math.PI) / 180 + (i * 2 * Math.PI) / count;
+        const petal = new Mesh(ring, neon);
+        petal.scale.x = 0.74;
+        petal.rotation.z = a;
+        petal.position.set(-0.51 * Math.sin(a), 0.51 * Math.cos(a), 0);
+        flower.add(petal);
       }
-    });
-    this.leaves.instanceMatrix.needsUpdate =
-      this.cores.instanceMatrix.needsUpdate = true;
+      this.node.add(flower);
+    }
+  }
+  update(p: number) {
+    const lift = Math.sin(p * Math.PI);
+    this.node.position.z = 0.003 + 0.09 * lift;
+    this.node.scale.setScalar(1 - ease((p - 0.64) / 0.36));
+    this.node.visible = p < 1;
   }
 }
+
 export class Drift extends Layer {
-  private mesh = petals(this.cue.type === "drift" ? this.cue.count : 0);
-  private obj = new Object3D();
+  private sparks = new InstancedMesh(
+    new OctahedronGeometry(0.004),
+    new MeshBasicMaterial({ color: 0x74fff4 }),
+    this.cue.type === "drift" ? this.cue.count : 0,
+  );
+  private point = new Object3D();
   async load() {
-    this.node.add(this.mesh);
+    this.sparks.frustumCulled = false;
+    this.node.add(this.sparks);
   }
   update(p: number, t: number) {
-    for (let i = 0; i < this.mesh.count; i++) {
-      const u = (i * 0.618 + t * (0.09 + 0.01 * (i % 6))) % 1,
-        a = i * 2.4 + u * 2;
-      const o = this.obj;
-      o.position.set(
-        (0.38 + 0.29 * u) * Math.cos(a),
-        (0.28 + 0.33 * u) * Math.sin(a),
-        0.045 + 0.15 * u,
-      );
-      o.rotation.set(t + i, a + t * 0.5, 2 * a);
-      o.scale.setScalar(p * 0.036 * Math.sin(Math.PI * u));
-      o.updateMatrix();
-      this.mesh.setMatrixAt(i, o.matrix);
+    for (let i = 0; i < this.sparks.count; i++) {
+      const phase = (i * 0.618 + t * 0.16) % 1;
+      const a = i * 2.4 + t * 0.23;
+      this.point.position.set(0.56 * Math.cos(a), 0.43 * Math.sin(a) + 0.11 * (phase - 0.5), phase * 0.12);
+      this.point.scale.setScalar(p * Math.sin(phase * Math.PI));
+      this.point.updateMatrix();
+      this.sparks.setMatrixAt(i, this.point.matrix);
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.sparks.instanceMatrix.needsUpdate = true;
   }
 }

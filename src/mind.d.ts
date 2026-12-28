@@ -11,6 +11,8 @@
       missTolerance: number;
       warmupTolerance: number;
     });
+    video: HTMLVideoElement;
+    _startVideo(): Promise<void>;
     scene: Scene;
     camera: PerspectiveCamera;
     renderer: WebGLRenderer;

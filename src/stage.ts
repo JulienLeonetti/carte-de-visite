@@ -11,19 +11,22 @@
 } from "three";
 import { card } from "./config";
 import { release } from "./lifecycle";
-export async function createStage(
-  container: HTMLElement,
-  preview: boolean,
-  track: (found: boolean) => void,
-) {
+export async function createStage(container: HTMLElement, preview: boolean, track: (found: boolean) => void) {
   const density = Math.min(1.35, devicePixelRatio);
   if (!preview) {
     if (!navigator.mediaDevices?.getUserMedia)
       throw Error("Caméra indisponible. Utilisez HTTPS ou localhost.");
-    const { MindARThree } = await import(
-      "mind-ar/dist/mindar-image-three.prod.js"
-    );
-    const ar = new MindARThree({
+    const { MindARThree } = await import("mind-ar/dist/mindar-image-three.prod.js");
+    // MindAR 1.2.5 appelle ce crochet avant de calculer sa projection.
+    // Réutiliser le flux déjà ouvert évite deux demandes de caméra sur iOS.
+    class LiveTracker extends MindARThree {
+      override async _startVideo() {
+        this.video = document.querySelector<HTMLVideoElement>("#camera")!;
+        this.video.width = this.video.videoWidth;
+        this.video.height = this.video.videoHeight;
+      }
+    }
+    const ar = new LiveTracker({
       container,
       imageTargetSrc: card.target,
       maxTrack: 1,
@@ -53,15 +56,13 @@ export async function createStage(
   scene.add(root);
   const map = await new TextureLoader().loadAsync(card.image);
   map.colorSpace = SRGBColorSpace;
-  root.add(
-    new Mesh(new PlaneGeometry(1, card.ratio), new MeshBasicMaterial({ map })),
-  );
+  root.add(new Mesh(new PlaneGeometry(1, card.ratio), new MeshBasicMaterial({ map })));
   const renderer = new WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(density);
   container.append(renderer.domElement);
   function resize() {
     const { clientWidth: w, clientHeight: h } = container;
-    const scale = Math.min(w / 1.26, h / 1.56);
+    const scale = Math.min(w / 1.22, h / 1.08);
     camera.left = -(camera.right = w / (2 * scale));
     camera.bottom = -(camera.top = h / (2 * scale));
     camera.updateProjectionMatrix();

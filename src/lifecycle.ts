@@ -1,4 +1,4 @@
-﻿import { Group, Mesh, InstancedMesh, Texture, MathUtils } from "three";
+﻿import { Group, Line, Mesh, InstancedMesh, Texture, MathUtils } from "three";
 import type { Cue } from "./config";
 export interface ARElement {
   load(): Promise<void>;
@@ -9,12 +9,11 @@ export interface ARElement {
 }
 export function release(root: Group) {
   root.traverse((o) => {
-    if (o instanceof Mesh) {
+    if (o instanceof Mesh || o instanceof Line) {
       o.geometry.dispose();
       if (o instanceof InstancedMesh) o.dispose();
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        for (const value of Object.values(m))
-          if (value instanceof Texture) value.dispose();
+        for (const value of Object.values(m)) if (value instanceof Texture) value.dispose();
         m.dispose();
       }
     }

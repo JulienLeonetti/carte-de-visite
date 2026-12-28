@@ -2,4 +2,5 @@
 Application mobile https://julienleonetti.github.io/carte-de-visite/
 Code source https://github.com/JulienLeonetti/carte-de-visite
 Carte à scanner https://julienleonetti.github.io/carte-de-visite/carte-visite.jpg
-Ouvrir la carte sur un autre écran, puis sélectionner Démarrer sur le téléphone.
+Ouvrir la carte sur un autre écran et autoriser la caméra sur le téléphone.
+

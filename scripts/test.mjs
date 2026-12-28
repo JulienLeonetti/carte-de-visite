@@ -39,43 +39,35 @@ await run(true, async (page, url) => {
       return canvas.captureStream(25);
     };
   });
-  await page.goto(process.env.SITE_URL || url);
+  const site = process.env.SITE_URL || url;
+  await page.goto(site + "?demo");
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: ".local/mobile.png" });
   await page.setViewportSize({ width: 1250, height: 800 });
   await page.screenshot({ path: ".local/desktop.png" });
-  await page.click("#demo");
+
   await page.waitForSelector("canvas");
   await page.waitForTimeout(10200);
   await page.screenshot({ path: ".local/demo.png" });
-  assert(
-    await page.evaluate(() =>
-      window.videos.some((v) => !v.paused && v.currentTime > 0),
-    ),
-  );
+  assert(await page.evaluate(() => window.videos.some((v) => !v.paused && v.currentTime > 0)));
   console.log("Aperçu + vidéo OK");
-  await page.click("#exit");
+
   await page.setViewportSize({ width: 640, height: 480 });
-  await page.click("#start");
-  const found = page.getByText("Carte détectée");
-  await found.waitFor({ timeout: 60000 });
+  await page.goto(site);
+  const found = page.locator("body.active");
+  await found.waitFor({ state: "attached", timeout: 60000 });
+  await page.click("#sound");
   await page.waitForFunction(() => window.context?.state === "running");
   console.log("Cible reconnue");
   await page.waitForTimeout(9800);
   await page.screenshot({ path: ".local/scan.png" });
   await page.evaluate(() => (window.blank = true));
-  await page.getByText("Cadrez la carte de Julien").waitFor({ timeout: 45000 });
-  assert(
-    await page.evaluate(
-      () => window.videos.find((v) => v.src.endsWith(".mp4")).paused,
-    ),
-  );
+  await found.waitFor({ state: "detached", timeout: 45000 });
+  assert(await page.evaluate(() => window.videos.find((v) => v.src.endsWith(".mp4")).paused));
   await page.waitForFunction(() => window.context?.state === "suspended");
   await page.evaluate(() => (window.blank = false));
-  await found.waitFor({ timeout: 45000 });
-  await page.waitForFunction(() =>
-    window.videos.some((v) => v.src.endsWith(".mp4") && !v.paused),
-  );
+  await found.waitFor({ state: "attached", timeout: 45000 });
+  await page.waitForFunction(() => window.videos.some((v) => v.src.endsWith(".mp4") && !v.paused));
   assert.deepEqual(errors, []);
   console.log("Perte et reprise OK");
 });

@@ -4,7 +4,7 @@ import { registry } from "./registry";
 import { ease, type ARElement } from "./lifecycle";
 export class Engine {
   private tracks;
-  private elapsed = 0;
+  elapsed = 0;
   private playing = false;
   constructor(root: Group) {
     this.tracks = timeline.map((cue) => {
@@ -33,10 +33,7 @@ export class Engine {
         element.show();
         track.shown = true;
       }
-      element.update(
-        ease((this.elapsed - cue.start) / cue.length),
-        this.elapsed,
-      );
+      element.update(ease((this.elapsed - cue.start) / cue.length), this.elapsed);
     }
   }
   dispose() {

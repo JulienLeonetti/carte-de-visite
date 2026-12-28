@@ -1,4 +1,4 @@
-﻿export const palette = { green: 0x213424, gold: 0xfdd065, sky: 0xb5deec };
+﻿export const palette = { green: 0x054954, gold: 0xffd568, sky: 0xdbfffe };
 export const card = {
   image: "./carte-visite.jpg",
   target: "./carte.mind",
@@ -10,7 +10,7 @@ export const media = {
   sound: "./jardin.mp3",
   volume: 0.14,
 };
-export const duration = 9;
+
 // Centre, rayon et orientation relevés sur une grille de largeur 1000, origine en haut à gauche.
 export const blooms = [
   [220, 543, 191, -25, 4],
@@ -27,19 +27,20 @@ export const blooms = [
   [11, 625, 94, -10, 5],
 ];
 export const timeline = [
-  { type: "flowers", start: 0, length: 2.1, x: 0, y: 0, z: 0 },
-  { type: "drift", start: 1, length: 1.2, x: 0, y: 0, z: 0, count: 40 },
+  { type: "flowers", start: 0, length: 2.6, x: 0, y: 0, z: 0.003 },
+  { type: "console", start: 1.55, length: 1.65, x: 0, y: 0, z: 0.007 },
+  { type: "drift", start: 1, length: 1.2, x: 0, y: 0, z: 0, count: 84 },
   {
     type: "name",
     start: 2.2,
     length: 1.35,
-    x: -0.31,
-    y: 0.26,
-    z: 0.055,
-    label: "Julien Leonetti",
+    x: -0.236,
+    y: 0.249,
+    z: 0.021,
+    label: "JULIEN LEONETTI",
   },
-  { type: "film", start: 3.65, length: 1.55, x: 0.21, y: 0.34, z: 0.11 },
-  { type: "model", start: 5.25, length: 1.65, x: 0.225, y: -0.055, z: 0.162 },
-  { type: "links", start: 7, length: 2, x: -0.21, y: -0.422, z: 0.145 },
+  { type: "film", start: 3.65, length: 1.55, x: -0.236, y: -0.133, z: 0.026 },
+  { type: "model", start: 5.25, length: 1.65, x: 0.246, y: 0.069, z: 0.148 },
+  { type: "links", start: 7, length: 2, x: 0.246, y: -0.229, z: 0.043 },
 ] as const;
 export type Cue = (typeof timeline)[number];
