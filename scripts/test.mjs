@@ -6,6 +6,14 @@ await run(true, async (page, url) => {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await page.addInitScript(() => {
+    if (window.AudioContext) {
+      window.AudioContext = class extends AudioContext {
+        constructor(...args) {
+          super(...args);
+          window.context = this;
+        }
+      };
+    }
     const make = document.createElement.bind(document);
     document.createElement = (tag, ...args) => {
       const el = make(tag, ...args);
@@ -31,7 +39,7 @@ await run(true, async (page, url) => {
       return canvas.captureStream(25);
     };
   });
-  await page.goto(url);
+  await page.goto(process.env.SITE_URL || url);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: ".local/mobile.png" });
   await page.setViewportSize({ width: 1250, height: 800 });
@@ -51,6 +59,7 @@ await run(true, async (page, url) => {
   await page.click("#start");
   const found = page.getByText("Carte détectée");
   await found.waitFor({ timeout: 60000 });
+  await page.waitForFunction(() => window.context?.state === "running");
   console.log("Cible reconnue");
   await page.waitForTimeout(9800);
   await page.screenshot({ path: ".local/scan.png" });
@@ -61,6 +70,7 @@ await run(true, async (page, url) => {
       () => window.videos.find((v) => v.src.endsWith(".mp4")).paused,
     ),
   );
+  await page.waitForFunction(() => window.context?.state === "suspended");
   await page.evaluate(() => (window.blank = false));
   await found.waitFor({ timeout: 45000 });
   await page.waitForFunction(() =>
