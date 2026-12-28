@@ -1,11 +1,10 @@
-export const palette = { green: 0x173b2a, sky: 0xfff3cf };
 export const card = {
   image: "./carte-visite.jpg",
   target: "./carte",
   ratio: 173 / 258,
   widthMm: (774 * 25.4) / 230,
 };
-export const media = { video: "./projets.mp4", model: "./modele.glb", sound: "./jardin.mp3", volume: 0.14 };
+export const media = { sound: "./jardin.mp3", volume: 0.14 };
 export const invasion = {
   motifs: ["./fleur-4.svg", "./fleur-5.svg"],
   background: "#213424",
@@ -38,16 +37,10 @@ export const invasion = {
 export const newScanDelay = 3000;
 export const timeline = [
   { type: "invasion", start: 0, length: invasion.end, x: 0, y: 0, z: 0.002 },
-  { type: "name", start: 5, length: 0.9, x: 0, y: 0.382, z: 0.047, label: "Julien Leonetti" },
-  { type: "film", start: 5, length: 1.2, x: -0.167, y: 0.618, z: 0.061 },
-  { type: "model", start: 5.2, length: 1, x: 0.325, y: 0.618, z: 0.098 },
-  { type: "links", start: 5.1, length: 1.4, x: 0, y: -0.43, z: 0.055 },
+  { type: "links", start: invasion.end - 0.6, length: 1.1, x: 0, y: -0.43, z: 0.055 },
 ];
 // Chargement différé pour ne pas retarder la demande de caméra.
 export const registry = {
   invasion: () => import("./elements/FlowerInvasion").then((m) => m.FlowerInvasion),
-  name: () => import("./elements/name").then((m) => m.Name),
-  film: () => import("./elements/film").then((m) => m.Film),
-  model: () => import("./elements/model").then((m) => m.Model),
   links: () => import("./elements/links").then((m) => m.Links),
 };

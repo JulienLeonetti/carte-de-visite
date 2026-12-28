@@ -9,7 +9,6 @@
     "deploy": "npm run build && gh-pages -d dist --nojekyll"
   },
   "dependencies": {
-    "@fontsource/dm-sans": "5.2.5",
     "simple-icons": "13.21.0",
     "three": "0.164.1",
     "@ar-js-org/ar.js": "3.4.8"

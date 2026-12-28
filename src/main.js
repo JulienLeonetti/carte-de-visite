@@ -1,5 +1,4 @@
-import "@fontsource/dm-sans/latin-500.css";
-import { media, card, registry, timeline, newScanDelay } from "./config";
+import { media, card, invasion, registry, timeline, newScanDelay } from "./config";
 const feed = document.querySelector("video");
 const get = (id) => document.getElementById(id);
 const status = get("status"),
@@ -99,7 +98,6 @@ async function createStage(track) {
   };
 }
 async function experience() {
-  const { DirectionalLight, HemisphereLight } = await import("three");
   const { ease } = await import("./elements/ARElement");
   let elapsed = 0;
   let found = false,
@@ -107,7 +105,8 @@ async function experience() {
     last = 0;
   function sync() {
     if (!ready) return;
-    active = found && !document.hidden;
+    // Apr?s d?tection, terminer la floraison m?me si la carte sort du champ.
+    active = !document.hidden && (found || (lostAt > 0 && elapsed < invasion.end));
     syncAudio();
     if (!active)
       for (const track of tracks) {
@@ -120,13 +119,11 @@ async function experience() {
   let lostAt = 0;
   const { scene, camera, renderer, root, start, stop, detect } = await createStage((value) => {
     if (!value) lostAt = performance.now();
-    if (value && ready && lostAt && performance.now() - lostAt >= newScanDelay) elapsed = 0;
+    if (value && elapsed >= invasion.end && lostAt && performance.now() - lostAt >= newScanDelay)
+      elapsed = 0;
     found = value;
     sync();
   });
-  const light = new DirectionalLight(0xfff2d5, 2.1);
-  light.position.set(-2, 4, 5);
-  scene.add(new HemisphereLight(0xfff9ea, 0xe1b783, 1.72), light);
   root.userData.camera = camera;
   const loading = timeline.map(async (cue) => {
     const Element = await registry[cue.type]();
@@ -150,7 +147,12 @@ async function experience() {
       dt = Math.max(0, (now - last) / 1000);
     last = now;
     elapsed += dt;
+    if (!found && elapsed >= invasion.end) {
+      sync();
+      return;
+    }
     for (const track of tracks) {
+      if (!found && track.cue.type !== "invasion") continue;
       const { element, cue } = track;
       if (elapsed < cue.start) continue;
       if (!track.shown) {
@@ -163,7 +165,8 @@ async function experience() {
       root.rotation.y = 0.11 * Math.sin(elapsed * 0.67);
       root.rotation.x = -0.14 + 0.065 * Math.cos(elapsed * 0.7);
     }
-    renderer.render(scene, camera);
+    if (found) renderer.render(scene, camera);
+    else renderer.clear();
     if (debug) {
       frameCount++;
       sample += dt;

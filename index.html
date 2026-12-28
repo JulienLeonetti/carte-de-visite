@@ -7,6 +7,17 @@
     <title>Julien Leonetti · Portfolio AR</title>
     <link rel="icon" href="data:," />
     <style>
+      @font-face {
+        font-family: "More Sugar";
+        src: url("/fonts/MoreSugar-Regular.otf") format("opentype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Nunito Sans";
+        src: url("/fonts/nunito-sans-500.woff2") format("woff2");
+        font-weight: 500;
+        font-display: swap;
+      }
       * {
         box-sizing: border-box;
       }
@@ -14,9 +25,14 @@
         margin: 0;
         color: white;
         background: #132113;
-        font:
-          500 15px "DM Sans",
-          sans-serif;
+        font: 500 15px/1.4 "Nunito Sans", sans-serif;
+      }
+      button {
+        font: inherit;
+      }
+      .name {
+        margin: 4px 0 8px;
+        font: 400 24px/1.25 "More Sugar", cursive;
       }
       #stage {
         position: fixed;
@@ -108,6 +124,7 @@
   <body>
     <main id="stage"><video id="camera" autoplay muted playsinline></video></main>
     <div id="message" hidden>
+      <h1 class="name">Julien Leonetti</h1>
       <span id="status" role="status"></span>
       <div id="fallback"><a href="./">Réessayer</a><a href="?demo">Aperçu 3D</a></div>
     </div>

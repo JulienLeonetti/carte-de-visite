@@ -120,11 +120,11 @@ export class FlowerInvasion extends ARElement {
           ? (1 + cfg.bounce) * ease(enter / 0.73)
           : 1 + cfg.bounce * (1 - ease((enter - 0.73) / 0.27));
       const origin = this.origins[source];
-      const size = unit * (1.15 + rank * 1.6) * bounce * (1 - exit);
+      const size = unit * (1.85 + rank * 1.45) * bounce * (1 - exit);
       this.draw(
         i % this.motifs.length,
-        mix(origin.x, x * w, enter),
-        mix(origin.y, y * h, enter),
+        mix(origin.x, x * (w + unit) - unit / 2, enter),
+        mix(origin.y, y * (h + unit) - unit / 2, enter),
         size,
         angle + cfg.twist * (enter - exit),
       );

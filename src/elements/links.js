@@ -1,9 +1,9 @@
-import { siGithub, siLinkedin } from "simple-icons";
+import { siGithub, siInstagram, siLinkedin } from "simple-icons";
 import { CanvasTexture, Mesh, MeshBasicMaterial, CircleGeometry, SRGBColorSpace } from "three";
 import { ARElement, ease } from "./ARElement";
 export class Links extends ARElement {
   async load() {
-    const paths = ["M2 5H8L10 7H22V20H2Z M4 10V18H20V10Z", siGithub.path, siLinkedin.path];
+    const paths = [siGithub.path, siInstagram.path, siLinkedin.path];
     paths.forEach((path, i) => {
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 192;
@@ -21,8 +21,8 @@ export class Links extends ARElement {
       ctx.fill(new Path2D(path), "evenodd");
       const map = new CanvasTexture(canvas);
       map.colorSpace = SRGBColorSpace;
-      const icon = new Mesh(new CircleGeometry(0.046, 40), new MeshBasicMaterial({ map }));
-      icon.position.x = (i - 1) * 0.144;
+      const icon = new Mesh(new CircleGeometry(0.06, 48), new MeshBasicMaterial({ map }));
+      icon.position.x = (i - 1) * 0.17;
       this.node.add(icon);
     });
   }
