@@ -1,0 +1,5 @@
+﻿node_modules/
+dist/
+.local/
+ref.png
+*.zip
