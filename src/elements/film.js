@@ -1,9 +1,9 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry, VideoTexture, SRGBColorSpace } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Layer } from "./ARElement";
+import { ARElement } from "./ARElement";
 import { media } from "../config";
-export class Film extends Layer {
-  private video = document.createElement("video");
+export class Film extends ARElement {
+  video = document.createElement("video");
   async load() {
     const v = this.video;
     v.muted = v.loop = v.playsInline = true;
@@ -18,7 +18,6 @@ export class Film extends Layer {
     frame.position.z = -0.009;
     this.node.add(frame, new Mesh(new PlaneGeometry(0.57, 0.320625), new MeshBasicMaterial({ map })));
   }
-
   show() {
     super.show();
     this.video.play().catch(console.warn);
@@ -27,7 +26,7 @@ export class Film extends Layer {
     super.hide();
     this.video.pause();
   }
-  update(p: number, t: number) {
+  update(p, t) {
     this.node.scale.setScalar(p);
     this.node.position.y = this.cue.y - 0.19 * (1 - p);
     this.node.rotation.y = 0.08 * Math.sin(t);

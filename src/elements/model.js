@@ -1,9 +1,9 @@
 import { Box3, Group, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { Layer } from "./ARElement";
+import { ARElement } from "./ARElement";
 import { media } from "../config";
-export class Model extends Layer {
-  private pivot = new Group();
+export class Model extends ARElement {
+  pivot = new Group();
   async load() {
     const { scene } = await new GLTFLoader().loadAsync(media.model);
     const box = new Box3().setFromObject(scene);
@@ -13,7 +13,7 @@ export class Model extends Layer {
     this.pivot.add(scene);
     this.node.add(this.pivot);
   }
-  update(p: number, t: number) {
+  update(p, t) {
     this.node.scale.setScalar(p);
     this.pivot.rotation.y = (1 - p) * 1.6 + 0.64 * Math.sin(t * 1.5);
     this.pivot.rotation.z = 0.09 * Math.cos(t * 1.4);

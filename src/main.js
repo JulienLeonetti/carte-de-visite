@@ -1,13 +1,11 @@
-﻿import type { Group, WebGLRenderer, Scene, PerspectiveCamera } from "three";
-import "@fontsource/dm-sans/latin-500.css";
-
+﻿import "@fontsource/dm-sans/latin-500.css";
 import { media, card, registry, timeline, newScanDelay } from "./config";
-const feed = document.querySelector("video")!;
-const get = (id: string) => document.getElementById(id)!;
+const feed = document.querySelector("video");
+const get = (id) => document.getElementById(id);
 const status = get("status"),
   sound = get("sound");
 const preview = new URLSearchParams(location.search).has("demo");
-let audio: AudioContext | undefined,
+let audio,
   enabled = false,
   active = false;
 function syncAudio() {
@@ -50,68 +48,9 @@ async function openCamera() {
   await feed.play();
   status.textContent = "Initialisation du suivi…";
 }
-
-type Tracker = new (options: {
-  container: HTMLElement;
-  imageTargetSrc: string;
-  maxTrack: number;
-  uiLoading: string;
-  uiError: string;
-  uiScanning: string;
-  missTolerance: number;
-  warmupTolerance: number;
-}) => {
-  video: HTMLVideoElement;
-  _startVideo(): Promise<void>;
-  scene: Scene;
-  camera: PerspectiveCamera;
-  renderer: WebGLRenderer;
-  addAnchor(index: number): {
-    group: Group;
-    onTargetFound: () => void;
-    onTargetLost: () => void;
-  };
-  start(): Promise<void>;
-  stop(): void;
-};
-async function createStage(track: (found: boolean) => void) {
+async function createStage(track) {
   const container = get("stage");
   const density = Math.min(1.35, devicePixelRatio);
-  if (!preview) {
-    // @ts-expect-error MindAR 1.2.5 ne fournit pas de types. Tracker décrit la partie utilisée.
-    const { MindARThree }: { MindARThree: Tracker } = await import("mind-ar/dist/mindar-image-three.prod.js");
-    // MindAR 1.2.5 appelle ce crochet avant de calculer sa projection.
-    // Réutiliser le flux déjà ouvert évite deux demandes de caméra sur iOS.
-    class LiveTracker extends MindARThree {
-      override async _startVideo() {
-        this.video = feed;
-        this.video.width = this.video.videoWidth;
-        this.video.height = this.video.videoHeight;
-      }
-    }
-    const ar = new LiveTracker({
-      container,
-      imageTargetSrc: card.target,
-      maxTrack: 1,
-      uiLoading: "no",
-      uiScanning: "no",
-      uiError: "no",
-      missTolerance: 4,
-      warmupTolerance: 2,
-    });
-    ar.renderer.setPixelRatio(density);
-    const anchor = ar.addAnchor(0);
-    anchor.onTargetFound = () => track(true);
-    anchor.onTargetLost = () => track(false);
-    return {
-      root: anchor.group,
-      scene: ar.scene,
-      camera: ar.camera,
-      renderer: ar.renderer,
-      start: () => ar.start(),
-      stop: () => ar.stop(),
-    };
-  }
   const {
     Scene,
     Group,
@@ -125,16 +64,18 @@ async function createStage(track: (found: boolean) => void) {
   } = await import("three");
   const { release } = await import("./elements/ARElement");
   const scene = new Scene(),
-    root = new Group(),
-    camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
+    root = new Group();
+  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setClearColor(0, 0);
+  renderer.setPixelRatio(density);
+  container.append(renderer.domElement);
+  if (!preview) return createTracker({ scene, root, renderer, container, track });
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
   camera.position.z = 3;
   scene.add(root);
   const map = await new TextureLoader().loadAsync(card.image);
   map.colorSpace = SRGBColorSpace;
   root.add(new Mesh(new PlaneGeometry(1, card.ratio), new MeshBasicMaterial({ map })));
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(density);
-  container.append(renderer.domElement);
   function resize() {
     const { clientWidth: w, clientHeight: h } = container;
     const scale = Math.min(w / 1.22, h / 1.64);
@@ -158,7 +99,6 @@ async function createStage(track: (found: boolean) => void) {
     },
   };
 }
-
 async function experience() {
   const { DirectionalLight, HemisphereLight } = await import("three");
   const { ease } = await import("./elements/ARElement");
@@ -177,7 +117,6 @@ async function experience() {
         track.shown = false;
       }
     last = performance.now();
-
     status.textContent = found
       ? preview
         ? "Aperçu sans caméra"
@@ -186,7 +125,7 @@ async function experience() {
     if (!active) renderer.clear();
   }
   let lostAt = 0;
-  const { scene, camera, renderer, root, start, stop } = await createStage((value) => {
+  const { scene, camera, renderer, root, start, stop, detect } = await createStage((value) => {
     if (!value) lostAt = performance.now();
     if (value && ready && lostAt && performance.now() - lostAt >= newScanDelay) elapsed = 0;
     found = value;
@@ -196,7 +135,6 @@ async function experience() {
   light.position.set(-2, 4, 5);
   scene.add(new HemisphereLight(0xfff9ea, 0xe1b783, 1.72), light);
   root.userData.camera = camera;
-
   const loading = timeline.map(async (cue) => {
     const Element = await registry[cue.type]();
     const element = new Element(root, cue);
@@ -204,7 +142,6 @@ async function experience() {
     return { element, cue, shown: false };
   });
   const [tracks] = await Promise.all([Promise.all(loading), start()]);
-
   ready = true;
   sync();
   document.addEventListener("visibilitychange", sync);
@@ -214,11 +151,11 @@ async function experience() {
   const counter = document.createElement("output");
   if (debug) get("stage").append(counter);
   renderer.setAnimationLoop(() => {
+    if (!document.hidden) detect?.();
     if (!active) return;
     const now = performance.now(),
       dt = Math.max(0, (now - last) / 1000);
     last = now;
-
     elapsed += dt;
     for (const track of tracks) {
       const { element, cue } = track;
@@ -233,7 +170,6 @@ async function experience() {
       root.rotation.y = 0.11 * Math.sin(elapsed * 0.67);
       root.rotation.x = -0.14 + 0.065 * Math.cos(elapsed * 0.7);
     }
-
     renderer.render(scene, camera);
     if (debug) {
       frameCount++;
@@ -260,14 +196,13 @@ async function experience() {
     { once: true },
   );
 }
-
 async function launch() {
   try {
     await openCamera();
     await experience();
   } catch (error) {
     console.error(error);
-    (feed.srcObject as MediaStream | null)?.getTracks().forEach((t) => t.stop());
+    feed.srcObject?.getTracks().forEach((t) => t.stop());
     document.body.className = "error";
     status.textContent = preview
       ? "WebGL indisponible sur ce navigateur."
@@ -278,3 +213,87 @@ async function launch() {
   }
 }
 void launch();
+
+// AR.js suit les points caractéristiques de la carte (Natural Feature Tracking).
+async function createTracker({ scene, root, renderer, container, track }) {
+  const { ArToolkitContext } = await import("@ar-js-org/ar.js/three.js/build/ar-threex.mjs");
+  const { Camera, Group, Matrix4 } = await import("three");
+  const camera = new Camera(),
+    marker = new Group();
+  marker.matrixAutoUpdate = false;
+  scene.add(marker);
+  marker.add(root);
+  // NFT donne les coordonnées en millimètres depuis le coin inférieur gauche.
+  root.scale.setScalar(card.widthMm);
+  root.position.set(card.widthMm / 2, (card.widthMm * card.ratio) / 2, 0);
+  const width = 480,
+    height = 360;
+  const frame = document.createElement("canvas");
+  frame.width = width;
+  frame.height = height;
+  const pixels = frame.getContext("2d", { willReadFrequently: true });
+  const context = new ArToolkitContext({
+    trackingBackend: "artoolkit",
+    detectionMode: "mono",
+    canvasWidth: width,
+    canvasHeight: height,
+    cameraParametersUrl: new URL("./camera_para.dat", location.href).href,
+    maxDetectionRate: 60,
+  });
+  const flip = new Matrix4().makeRotationX(Math.PI);
+  let visible = false,
+    lastSeen = -Infinity,
+    lastFrame = -Infinity;
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = container;
+    renderer.setSize(w, h);
+    const scale = Math.min(w, h);
+    camera.projectionMatrix
+      .makeScale((scale * width) / height / w, scale / h, 1)
+      .multiply(context.getProjectionMatrix());
+    // Profondeur adaptée aux millimètres pour éviter le scintillement des surfaces proches.
+    const near = 5,
+      far = 4000;
+    camera.projectionMatrix.elements[10] = -(far + near) / (far - near);
+    camera.projectionMatrix.elements[14] = (-2 * far * near) / (far - near);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+  async function start() {
+    await new Promise((resolve) => context.init(resolve));
+    const controller = context.arController;
+    const id = await controller.loadNFTMarker(new URL(card.target, location.href).href);
+    controller.trackNFTMarkerId(id);
+    controller.addEventListener("getNFTMarker", (event) => {
+      marker.matrix.fromArray(event.data.matrix).premultiply(flip);
+      marker.matrixWorldNeedsUpdate = true;
+      lastSeen = performance.now();
+    });
+    resize();
+    window.addEventListener("resize", resize);
+  }
+  function detect() {
+    const now = performance.now();
+    if (now - lastFrame < 1000 / 24) return;
+    lastFrame = now;
+    const w = feed.videoWidth,
+      h = feed.videoHeight;
+    if (!w || !h || feed.readyState < 2) return;
+    // Même recadrage centré que la vidéo CSS en mode cover.
+    const scale =
+      (height / Math.min(container.clientWidth, container.clientHeight)) *
+      Math.max(container.clientWidth / w, container.clientHeight / h);
+    pixels.drawImage(feed, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
+    context.update(pixels.getImageData(0, 0, width, height));
+    const found = performance.now() - lastSeen < 250;
+    if (visible !== found) {
+      visible = found;
+      track(found);
+    }
+  }
+  function stop() {
+    window.removeEventListener("resize", resize);
+    context.dispose();
+    feed.srcObject.getTracks().forEach((t) => t.stop());
+  }
+  return { scene, root, renderer, camera, start, detect, stop };
+}
