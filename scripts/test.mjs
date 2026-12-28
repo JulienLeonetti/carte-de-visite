@@ -32,7 +32,7 @@ await run(true, async (page, url) => {
       function paint() {
         ctx.fillStyle = "#ccc";
         ctx.fillRect(0, 0, 640, 480);
-        if (!window.blank) ctx.drawImage(img, 135, 116, 370, 248);
+        if (!window.blank) ctx.drawImage(img, 198, 197, 244, 164);
       }
       paint();
       setInterval(paint, 50);
@@ -43,13 +43,18 @@ await run(true, async (page, url) => {
   await page.goto(site + "?demo");
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: ".local/mobile.png" });
+  await page.waitForSelector("body.active", { state: "attached" });
+  await page.waitForTimeout(2800);
+  await page.screenshot({ path: ".local/bloom.png" });
   await page.setViewportSize({ width: 1250, height: 800 });
   await page.screenshot({ path: ".local/desktop.png" });
 
   await page.waitForSelector("canvas");
-  await page.waitForTimeout(10200);
+  await page.waitForTimeout(2450);
+  await page.screenshot({ path: ".local/film.png" });
+  await page.waitForTimeout(4450);
   await page.screenshot({ path: ".local/demo.png" });
-  assert(await page.evaluate(() => window.videos.some((v) => !v.paused && v.currentTime > 0)));
+  assert(await page.evaluate(() => window.videos.some((v) => v.currentTime > 0)));
   console.log("Aperçu + vidéo OK");
 
   await page.setViewportSize({ width: 640, height: 480 });
@@ -59,7 +64,7 @@ await run(true, async (page, url) => {
   await page.click("#sound");
   await page.waitForFunction(() => window.context?.state === "running");
   console.log("Cible reconnue");
-  await page.waitForTimeout(9800);
+  await page.waitForTimeout(5100);
   await page.screenshot({ path: ".local/scan.png" });
   await page.evaluate(() => (window.blank = true));
   await found.waitFor({ state: "detached", timeout: 45000 });

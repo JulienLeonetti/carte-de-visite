@@ -1,14 +1,14 @@
 ﻿# Julien Leonetti · Portfolio en réalité augmentée
 
-<p align="center"><a href="public/carte-visite.jpg"><img src="public/carte-visite.jpg" alt="Carte de visite de Julien Leonetti" width="516"></a></p>
+<p align="center"><a href="https://julienleonetti.github.io/carte-de-visite/"><img src="public/carte-visite.jpg" alt="Carte de visite de Julien Leonetti" width="516"></a></p>
 
 **[Scanner la carte](https://julienleonetti.github.io/carte-de-visite/)** · [Afficher la cible](https://julienleonetti.github.io/carte-de-visite/carte-visite.jpg) · [Voir la scène sans caméra](https://julienleonetti.github.io/carte-de-visite/?demo)
 
-Ouvrir la cible sur un autre écran ou l’imprimer. Sur téléphone, ouvrir le premier lien, autoriser la caméra et cadrer la carte entière. Le son s’active avec le haut-parleur. Les coordonnées restent visibles dans une ouverture du panneau.
+Ouvrir la cible sur un autre écran ou l’imprimer. Sur téléphone, ouvrir le premier lien, autoriser la caméra et cadrer la carte entière. Le son s’active avec le haut-parleur. Le viseur laisse de la place au-dessus de la carte pour la vidéo et le modèle. La caméra est demandée directement sur GitHub Pages.
 
 ## Lire le code
 
-Commencer par **src/config.ts**, puis suivre une entrée de la liste dans **src/registry.ts** jusqu’à sa classe. Exemple avec la vidéo, qui démarre à 3,65 secondes et se déploie en 1,55 seconde.
+Commencer par **src/config.ts**, puis suivre une entrée de la liste dans **src/registry.ts** jusqu’à sa classe. Exemple avec la vidéo, qui démarre à 3,3 secondes et se déploie en 1,2 seconde.
 
 ~~~mermaid
 flowchart LR
@@ -33,13 +33,12 @@ src/
   lifecycle.ts         Interface ARElement et base Layer
   registry.ts          Associe un type à une classe
   elements/
-    flowers.ts         Contours floraux et particules
-    panel.ts           Panneau SVG avec fenêtre sur les contacts
+    flowers.ts         Tiges, fleurs en relief et pétales en vol
     name.ts            Nom extrudé
     film.ts            Vidéo en texture
-    model.ts           Arêtes lumineuses du GLB et anneaux
+    model.ts           GLB en suspension et en rotation
     links.ts           Trois pictogrammes décoratifs
-public/                Carte, cible, panneau, médias et licences
+public/                Carte, cible, médias et licences
 scripts/               Compilation de cible, création des exemples et tests
 LEONETTI-AirCard.txt   Liens pour le rendu ENT
 ~~~
@@ -50,15 +49,14 @@ Chaque élément suit cinq étapes communes. **load** prépare les ressources, *
 
 | Début | Effet |
 | --- | --- |
-| 0 s | Les contours dorés des fleurs prennent du relief. |
-| 1 s | Les particules apparaissent autour de la carte. |
-| 1,55 s | Le panneau se déploie de droite à gauche. |
+| 0 s | Douze fleurs éclosent depuis les motifs imprimés. |
+| 1 s | Des pétales volent autour de la carte. |
 | 2,2 s | Le nom apparaît en relief. |
-| 3,65 s | La vidéo se déroule. |
-| 5,25 s | Le modèle apparaît en hologramme. |
+| 3,3 s | La vidéo se déploie au-dessus de la carte. |
+| 6,4 s | La vidéo se replie et le modèle prend sa place. |
 | 7 s | Les icônes portfolio, GitHub et LinkedIn se placent en arc. |
 
-Après l’entrée, les mouvements, la vidéo et l’ambiance bouclent. La perte de suivi suspend la scène jusqu’au retour de la carte.
+La vidéo et le modèle alternent selon un cycle de treize secondes. Le film est suspendu quand il est masqué. La perte de suivi suspend la scène jusqu’au retour de la carte.
 
 ## Lancer et publier
 
@@ -69,7 +67,7 @@ npm ci
 npm run dev
 ~~~
 
-- **Changer la carte** — remplacer public/carte-visite.jpg, puis lancer `npm run target` pour reconstruire public/carte.mind. Si la composition change, ajuster les centres dans config, le cadre CSS et la découpe de panel.svg.
+- **Changer la carte** — remplacer public/carte-visite.jpg, puis lancer `npm run target` pour reconstruire public/carte.mind. Si la composition change, ajuster les centres dans config et le cadre CSS.
 - **Personnaliser** — remplacer public/projets.mp4 par son montage H.264 16:9 et public/modele.glb par son modèle autonome orienté Y vertical. Les exemples livrés sont trois études graphiques et un appareil photo. L’ambiance public/jardin.mp3 a été générée avec Sound.
 - **Vérifier** — lancer `npm run build` puis `npm test` avec Chrome installé. Le test simule la caméra, la détection, la disparition et le retour de la cible. [Mesurer les images par seconde sur téléphone](https://julienleonetti.github.io/carte-de-visite/?fps). Le seuil de 30 i/s et le suivi sur papier restent à vérifier sur Safari iOS et Chrome Android.
 - **Publier** — envoyer les sources sur main et lancer `npm run deploy` depuis le clone autorisé. GitHub Pages sert la branche gh-pages en HTTPS.
@@ -87,3 +85,4 @@ npm run dev
 **Comment gérer une perte de suivi ?** L’horloge s’arrête, la vidéo passe en pause et le contexte audio est suspendu. À la reprise, le temps hors champ est exclu du calcul.
 
 Les logos GitHub et LinkedIn proviennent de Simple Icons. Les licences DM Sans et Helvetiker sont dans public.
+

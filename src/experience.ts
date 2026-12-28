@@ -1,4 +1,5 @@
-﻿import { Engine } from "./engine";
+﻿import { DirectionalLight, HemisphereLight } from "three";
+import { Engine } from "./engine";
 import { createStage } from "./stage";
 
 export async function experience(
@@ -28,6 +29,9 @@ export async function experience(
     found = value;
     sync();
   });
+  const light = new DirectionalLight(0xfff2d5, 2.1);
+  light.position.set(-2, 4, 5);
+  scene.add(new HemisphereLight(0xfff9ea, 0xe1b783, 1.72), light);
   const engine = new Engine(root);
   await Promise.all([engine.load(), start()]);
   ready = true;

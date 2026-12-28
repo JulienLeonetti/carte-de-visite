@@ -62,9 +62,10 @@ export async function createStage(container: HTMLElement, preview: boolean, trac
   container.append(renderer.domElement);
   function resize() {
     const { clientWidth: w, clientHeight: h } = container;
-    const scale = Math.min(w / 1.22, h / 1.08);
+    const scale = Math.min(w / 1.22, h / 1.64);
     camera.left = -(camera.right = w / (2 * scale));
     camera.bottom = -(camera.top = h / (2 * scale));
+    camera.position.y = 0.15;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }

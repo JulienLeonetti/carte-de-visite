@@ -4,7 +4,7 @@
 body {
   margin: 0;
   color: white;
-  background: #030c11;
+  background: #132113;
   font:
     500 15px "DM Sans",
     sans-serif;
@@ -14,7 +14,7 @@ body {
   inset: 0;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(ellipse at 50% 50%, #0b2630, transparent 70%);
+  background: radial-gradient(ellipse at 50% 50%, #39593b, transparent 70%);
 }
 #camera {
   position: absolute;
@@ -34,7 +34,8 @@ body {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(78vw, 85vh);
+  top: min(22vw, 16vh);
+  width: min(74vw, 53vh);
   aspect-ratio: 258/173;
   box-shadow: 0 0 0 100vmax #020b1233;
   transition: opacity 0.25s;
@@ -43,9 +44,9 @@ body {
   position: absolute;
   width: 26px;
   height: 26px;
-  border: solid #a2fff5;
+  border: solid #ffdb84;
   border-width: 2px 0 0 2px;
-  filter: drop-shadow(0 0 6px #00fbd5);
+  filter: drop-shadow(0 0 6px #ffcc57);
 }
 b:nth-child(2) {
   right: 0;
@@ -65,9 +66,9 @@ i {
   left: 2%;
   width: 96%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #64ffe9, transparent);
+  background: linear-gradient(90deg, transparent, #ffdf89, transparent);
   animation: scan 2.8s ease-in-out infinite alternate;
-  box-shadow: 0 0 15px #00ffe5;
+  box-shadow: 0 0 15px #facc56;
 }
 @keyframes scan {
   from {
@@ -82,7 +83,7 @@ button,
 a,
 output {
   color: white;
-  background: #04121bd9;
+  background: #132513d9;
   border: 1px solid #c8fff836;
   border-radius: 22px;
   backdrop-filter: blur(14px);
@@ -133,7 +134,7 @@ svg {
   display: none;
 }
 [aria-pressed="true"] {
-  color: #71fff2;
+  color: #ffd36b;
 }
 .active #guide,
 .active #message,
