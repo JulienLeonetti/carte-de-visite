@@ -1,0 +1,23 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1005" viewBox="0 0 1000 670">
+<defs>
+<radialGradient id="light" cx="75%" cy="37%" r="53%"><stop stop-color="#086278"/><stop offset=".46" stop-color="#063140"/><stop offset="1" stop-color="#03111e"/></radialGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#52dce7" opacity=".22"/></pattern>
+</defs>
+<path id="base" fill="url(#light)" fill-rule="evenodd" d="M30 4H967L996 33V637L967 666H33L4 637V30Z M8 152H392L414 174V220L392 233H8Z"/>
+<radialGradient id="halo"><stop stop-color="#4dfff4" stop-opacity=".85"/><stop offset="1" stop-color="#05fcfc" stop-opacity="0"/></radialGradient><ellipse cx="746" cy="391" rx="211" ry="56" fill="url(#halo)"/>
+<path fill="url(#grid)" d="M514 20H975V647H514Z"/>
+<g fill="none" stroke="#60ffed" stroke-width="3">
+<path d="M4 136V30L30 4H254M750 4H967L996 33V146M996 533V637L967 666H736M266 666H33L4 637V536"/>
+<path opacity=".5" d="M8 152H392L414 174V220L392 233H8M506 42V628"/>
+<circle cx="746" cy="252" r="189" stroke-dasharray="2 13" stroke-width="9"/>
+<circle cx="746" cy="252" r="174" opacity=".26"/>
+<path d="M544 252H574M918 252H948M746 51V79M746 427V456"/>
+</g>
+<g fill="#7fffee" font-family="monospace" font-size="21" letter-spacing="4">
+<text x="50" y="136">BUT MMI  /  PORTFOLIO</text>
+<text x="46" y="306">SHOWREEL</text><text x="643" y="493">CONNEXIONS</text>
+</g>
+<path fill="#ffd568" d="M46 617h108v5H46zM867 41h64v6h-64zM939 41h16v6h-16z"/>
+<circle cx="468" cy="299" r="7" fill="#ffd568"/>
+</svg>
+

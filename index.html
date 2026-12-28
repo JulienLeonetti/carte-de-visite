@@ -2,71 +2,27 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#faf7ed" />
-    <title>Julien Leonetti · AirCard</title>
-    <link rel="icon" href="./fleur.svg" />
-    <script type="module" crossorigin src="./assets/index-BBaAomwQ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Hkn1LOA-.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030c11" />
+    <title>Julien Leonetti · Portfolio AR</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-BYKeokIA.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D0eeVyJr.css">
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <defs>
-        <symbol id="scan" viewBox="0 0 24 24">
-          <path
-            d="M3 9V5Q3 3 5 3H9M15 3H19Q21 3 21 5V9M21 15V19Q21 21 19 21H15M9 21H5Q3 21 3 19V15M2 12H22"
-          />
-        </symbol>
-      </defs>
-    </svg>
-    <header>
-      <div class="brand"><img src="./fleur.svg" alt="" />AirCard</div>
-      <button
-        id="sound"
-        aria-label="Son d’ambiance"
-        title="Couper le son"
-        aria-pressed="true"
-      >
-        <svg viewBox="0 0 24 24">
-          <path d="M3 9H7L12 5V19L7 15H3Z" />
-          <path class="on" d="M16 9Q19 12 16 15M19 5Q25 12 19 19" />
-          <path class="off" d="M16 10L21 15M16 15L21 10" />
-        </svg>
-      </button>
-    </header>
-    <main>
-      <div class="art"><img src="./bouquet.svg" alt="" /></div>
-      <section>
-        <div class="tag"><i></i> Réalité augmentée</div>
-        <h1>Julien<br /><em>Leonetti</em></h1>
-        <p>Étudiant en BUT MMI</p>
-        <div class="actions">
-          <button id="start">
-            <svg><use href="#scan" /></svg>Démarrer
-          </button>
-          <button id="demo">
-            <svg viewBox="0 0 24 24">
-              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-              <circle cx="12" cy="12" r="3" /></svg
-            >Aperçu sans caméra
-          </button>
-        </div>
-      </section>
-    </main>
-    <footer>
-      <span>Visez la carte imprimée avec votre caméra.</span
-      ><a href="./carte-visite.jpg" target="_blank" rel="noopener"
-        >Voir la carte <span>↗</span></a
-      >
-    </footer>
-    <div id="stage"></div>
-    <aside>
-      <button id="exit" aria-label="Quitter">×</button>
-      <div id="status" role="status"></div>
-      <button hidden id="retry">Retour à l’aperçu</button>
-    </aside>
+    <main id="stage"><video id="camera" autoplay muted playsinline></video></main>
+    <div id="guide"><b></b><b></b><b></b><b></b><i></i></div>
+    <div id="message">
+      <span id="status" role="status">Ouverture de la caméra…</span>
+      <div id="fallback" hidden><a href="./">Réessayer</a><a href="?demo">Aperçu 3D</a></div>
+    </div>
+    <button id="sound" aria-label="Activer le son" aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9H7L12 5V19L7 15H3Z" />
+        <path class="on" d="M16 9Q19 12 16 15M19 5Q25 12 19 19" />
+        <path class="off" d="M16 10L21 15M16 15L21 10" />
+      </svg>
+    </button>
+    <a id="back" href="./" hidden>Caméra</a>
   </body>
 </html>
