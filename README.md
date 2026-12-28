@@ -8,42 +8,31 @@ Ouvrir la cible sur un autre écran ou l’imprimer. Sur téléphone, ouvrir le 
 
 ## Lire le code
 
-Commencer par **src/config.ts**, puis suivre une entrée de la liste dans **src/registry.ts** jusqu’à sa classe. Exemple avec la vidéo, qui démarre à 5 secondes et se déploie en 1,2 seconde.
-
 ~~~mermaid
 flowchart LR
-  A[MindAR détecte la carte] --> B[experience.ts]
-  B --> C[engine.ts]
-  D[config.ts] --> C
-  C --> E[registry.ts]
-  E --> F[film.ts]
-  E --> G[Autres éléments]
+  A[MindAR] --> B[main.ts]
+  C[config.ts · registre et chronologie] --> B
+  B --> D[ARElement]
+  D --> E[Invasion]
+  D --> F[Nom, vidéo, modèle et icônes]
 ~~~
 
 ~~~text
-index.html             Caméra, viseur et commande du son
+index.html             Interface et styles
 src/
-  main.ts              Demande la caméra et gère le son
-  style.css            Viseur et messages
-  stage.ts             Relie le flux à MindAR ou crée un aperçu
-  mind.d.ts            Types de MindAR
-  experience.ts        Rendu Three.js et pause
-  config.ts            Positions, médias et chronologie
-  engine.ts            Lance chaque élément à son heure
-  lifecycle.ts         Interface ARElement et base Layer
-  registry.ts          Associe un type à une classe
+  main.ts              Caméra, suivi, rendu, son et pause
+  config.ts            Réglages, chronologie et registre
   elements/
+    ARElement.ts       Interface et classe commune Layer
     FlowerInvasion.ts  Projection et invasion en canvas 2D
     name.ts            Nom extrudé
     film.ts            Vidéo en texture
     model.ts           GLB en suspension et en rotation
     links.ts           Trois pictogrammes décoratifs
 public/                Carte, cible, médias et licences
-scripts/               Compilation de cible, création des exemples et tests
-LEONETTI-AirCard.txt   Liens pour le rendu ENT
 ~~~
 
-Chaque élément suit cinq étapes communes. **load** prépare les ressources, **show** affiche, **update** anime, **hide** masque et **dispose** libère les ressources. Pour ajouter un type, créer une classe qui hérite de Layer dans elements, l’inscrire dans registry et placer son entrée dans config. Le moteur reste inchangé.
+Chaque élément suit cinq étapes communes. **load** prépare les ressources, **show** affiche, **update** anime, **hide** masque et **dispose** libère les ressources.
 
 ## Invasion en sept secondes
 
@@ -60,16 +49,16 @@ Dans src/config.ts, invasion règle les repères, la densité de pixels, le nomb
 
 ## Lancer et publier
 
-Node 24, Vite 6.4.3, TypeScript strict 5.8.3, MindAR 1.2.5 et Three.js 0.160.1. Les dépendances sont figées dans package-lock.json. Le compilateur de cible utilise Chrome et ne demande pas de compilation native de canvas.
+Node 24, Vite 6.4.3, TypeScript strict 5.8.3, MindAR 1.2.5 et Three.js 0.160.1. Les dépendances sont figées dans package-lock.json. MindAR dépend de canvas pour ses outils Node. Le site tourne dans le navigateur. Utiliser --ignore-scripts évite la compilation de ce module natif.
 
 ~~~sh
-npm ci
+npm ci --ignore-scripts
 npm run dev
 ~~~
 
-- **Changer la carte** — remplacer public/carte-visite.jpg, puis lancer `npm run target` pour reconstruire public/carte.mind. Si la composition change, ajuster les centres dans config et le cadre CSS.
+- **Changer la carte** — remplacer public/carte-visite.jpg, puis compiler le même visuel avec le [compilateur MindAR](https://hiukim.github.io/mind-ar-js-doc/tools/compile/) et enregistrer le résultat sous public/carte.mind. Si la composition change, ajuster les centres dans config et le cadre CSS.
 - **Personnaliser** — remplacer public/projets.mp4 par son montage H.264 16:9 et public/modele.glb par son modèle autonome orienté Y vertical. Les exemples livrés sont trois études graphiques et un appareil photo. L’ambiance public/jardin.mp3 a été générée avec Sound.
-- **Vérifier** — lancer `npm run build` puis `npm test` avec Chrome installé. Le test simule la caméra, la détection, la disparition et le retour de la cible. [Mesurer les images par seconde sur téléphone](https://julienleonetti.github.io/carte-de-visite/?fps). Le seuil de 30 i/s et le suivi sur papier restent à vérifier sur Safari iOS et Chrome Android.
+- **Vérifier** — lancer `npm run build` puis `npm run preview`. Tester la détection, la disparition et le retour de la cible sur localhost. [Mesurer les images par seconde sur téléphone](https://julienleonetti.github.io/carte-de-visite/?fps). Le seuil de 30 i/s et le suivi sur papier restent à vérifier sur Safari iOS et Chrome Android.
 - **Publier** — envoyer les sources sur main et lancer `npm run deploy` depuis le clone autorisé. GitHub Pages sert la branche gh-pages en HTTPS.
 
 ## Cinq questions pour l’oral
@@ -86,4 +75,56 @@ npm run dev
 
 Les logos GitHub et LinkedIn proviennent de Simple Icons. Les licences DM Sans et Helvetiker sont dans public.
 
+
+## Démonstration et cours
+
+### Démonstration en une minute
+
+1. **Avant le scan** — Montrer la carte seule. Les coordonnées sont à gauche. Les fleurs jaunes à droite servent de points de départ à l’animation.
+2. **Pendant le scan** — Ouvrir [le scanner](https://julienleonetti.github.io/carte-de-visite/) et autoriser la caméra. Garder de la place au-dessus de la carte. Activer le son avec le haut-parleur. Après sept secondes, la vidéo et le modèle apparaissent côte à côte.
+3. **Pendant la vidéo** — Masquer toute la carte une seconde, puis la remettre dans le cadre. Montrer que la lecture reprend à la même position.
+4. **Dans le code** — Ouvrir la chronologie et le registre dans [config.ts](src/config.ts), puis [film.ts](src/elements/film.ts). Expliquer comment la ligne de configuration choisit la classe et le moment de son apparition.
+
+## Les TD que je peux citer
+
+| Support | Notion du cours | Application dans ma carte |
+| --- | --- | --- |
+| TD1 | Scène, caméra, rendu Three.js et chargement de modèles | [main.ts](src/main.ts) dessine la scène et [model.ts](src/elements/model.ts) charge le GLB. |
+| TD3 | Publication et test mobile | GitHub Pages fournit le lien HTTPS. Le lien du dépôt donne accès au code. |
+| TD5 | Échelle et pivot | Une boîte englobante Box3 mesure le modèle. Je place son centre sur le pivot et je ramène sa plus grande dimension à 30,8 % de la largeur de la carte. |
+| TD7 | Suivi par marqueur | Dans [main.ts](src/main.ts), les objets sont enfants de la même ancre. Ils suivent les mouvements de la carte. |
+| TD8, pages 3 à 6 | Associer une image à une vidéo et gérer la perte du suivi | MindAR déclenche onTargetFound et onTargetLost. La vidéo est une texture appliquée à un plan. |
+| TD9 | Son et commande utilisateur | Dans [main.ts](src/main.ts), le haut-parleur active une ambiance discrète. La perte de suivi suspend le son. |
+
+Les TD2, 4 et 6 concernent surtout l’émulation WebXR, le menu de sélection et la VR. Ces exercices sont utiles pour comprendre d’autres approches. Le scénario de la carte est automatique.
+
+## La différence à connaître avec le TD8
+
+Le TD utilise AR.js et A-Frame. Ici, MindAR reconnaît l’image grâce au fichier carte.mind. Three.js dessine le contenu. Les deux approches reposent sur les événements de détection et de perte de cible.
+
+Dans l’exemple de la page 5, la perte remet la vidéo au début. Dans ma carte, la méthode hide appelle pause sans remettre currentTime à zéro. Le moteur arrête aussi son chronomètre. Un mouvement involontaire du téléphone ne fait donc pas recommencer toute la présentation.
+
+## Montrer l’évolutivité
+
+Dans [config.ts](src/config.ts), repérer la ligne film. Le champ start vaut 5 secondes après détection. Le champ length vaut 1,2 seconde et règle le déploiement de l’écran, indépendamment de la durée du MP4.
+
+Pour ajouter un nouvel effet, je crée une classe qui respecte ARElement, je l’inscris dans le registre et je lui donne une entrée dans la chronologie. [main.ts](src/main.ts) continue d’appeler les mêmes méthodes.
+
+## Avant de présenter
+
+- Tester sur le téléphone de l’oral avec la carte imprimée, notamment sous un éclairage qui ne crée pas de reflets.
+- Prévoir [l’aperçu sans caméra](https://julienleonetti.github.io/carte-de-visite/?demo) si la caméra est indisponible.
+- Remplacer les exemples de vidéo et de modèle par des réalisations personnelles ou les identifier clairement comme démonstrations.
+
+
+## Rendu ENT
+Enregistrer ces lignes dans LEONETTI-AirCard.txt pour le dépôt.
+~~~text
+Julien Leonetti — BUT MMI 3 — B3MAR56
+Application mobile https://julienleonetti.github.io/carte-de-visite/
+Code source https://github.com/JulienLeonetti/carte-de-visite
+Carte à scanner https://julienleonetti.github.io/carte-de-visite/carte-visite.jpg
+Ouvrir la carte sur un autre écran et autoriser la caméra sur le téléphone.
+
+~~~
 

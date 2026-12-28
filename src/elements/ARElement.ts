@@ -1,5 +1,5 @@
-﻿import { Group, Line, Mesh, InstancedMesh, Texture, MathUtils } from "three";
-import type { Cue } from "./config";
+import { Group, Line, Mesh, InstancedMesh, Texture, MathUtils } from "three";
+import type { Cue } from "../config";
 export interface ARElement {
   load(): Promise<void>;
   show(): void;
@@ -38,9 +38,7 @@ export abstract class Layer implements ARElement {
   hide() {
     this.node.visible = false;
   }
-  update(p: number, _t: number) {
-    this.node.scale.setScalar(p);
-  }
+  abstract update(progress: number, time: number): void;
   dispose() {
     this.hide();
     release(this.node);

@@ -1,6 +1,6 @@
-﻿import { siGithub, siLinkedin } from "simple-icons";
+import { siGithub, siLinkedin } from "simple-icons";
 import { CanvasTexture, Mesh, MeshBasicMaterial, CircleGeometry, SRGBColorSpace } from "three";
-import { Layer, ease } from "../lifecycle";
+import { Layer, ease } from "./ARElement";
 export class Links extends Layer {
   async load() {
     const paths = ["M2 5H8L10 7H22V20H2Z M4 10V18H20V10Z", siGithub.path, siLinkedin.path];

@@ -1,5 +1,5 @@
-﻿import { Camera, Vector3 } from "three";
-import { Layer, ease } from "../lifecycle";
+import { Camera, Vector3 } from "three";
+import { Layer, ease } from "./ARElement";
 import { card, invasion as cfg } from "../config";
 
 const fraction = (n: number) => n - Math.floor(n);

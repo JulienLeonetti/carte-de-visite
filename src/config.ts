@@ -1,4 +1,4 @@
-﻿export const palette = { green: 0x173b2a, gold: 0xffcc53, sky: 0xfff3cf };
+﻿export const palette = { green: 0x173b2a, sky: 0xfff3cf };
 export const card = { image: "./carte-visite.jpg", target: "./carte.mind", ratio: 173 / 258 };
 export const media = { video: "./projets.mp4", model: "./modele.glb", sound: "./jardin.mp3", volume: 0.14 };
 export const invasion = {
@@ -40,3 +40,15 @@ export const timeline = [
   { type: "links", start: 5.1, length: 1.4, x: 0, y: -0.43, z: 0.055 },
 ] as const;
 export type Cue = (typeof timeline)[number];
+
+// Chargement différé pour ne pas retarder la demande de caméra.
+export const registry = {
+  invasion: () => import("./elements/FlowerInvasion").then((m) => m.FlowerInvasion),
+  name: () => import("./elements/name").then((m) => m.Name),
+  film: () => import("./elements/film").then((m) => m.Film),
+  model: () => import("./elements/model").then((m) => m.Model),
+  links: () => import("./elements/links").then((m) => m.Links),
+} satisfies Record<
+  Cue["type"],
+  () => Promise<new (parent: import("three").Group, cue: Cue) => import("./elements/ARElement").ARElement>
+>;

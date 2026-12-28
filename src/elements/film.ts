@@ -1,6 +1,6 @@
-﻿import { Mesh, MeshBasicMaterial, PlaneGeometry, VideoTexture, SRGBColorSpace } from "three";
+import { Mesh, MeshBasicMaterial, PlaneGeometry, VideoTexture, SRGBColorSpace } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Layer } from "../lifecycle";
+import { Layer } from "./ARElement";
 import { media } from "../config";
 export class Film extends Layer {
   private video = document.createElement("video");

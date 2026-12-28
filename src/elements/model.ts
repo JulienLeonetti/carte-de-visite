@@ -1,6 +1,6 @@
-﻿import { Box3, Group, Vector3 } from "three";
+import { Box3, Group, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { Layer } from "../lifecycle";
+import { Layer } from "./ARElement";
 import { media } from "../config";
 export class Model extends Layer {
   private pivot = new Group();

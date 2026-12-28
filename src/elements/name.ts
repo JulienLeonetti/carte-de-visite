@@ -1,9 +1,9 @@
-﻿import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Mesh, MeshBasicMaterial } from "three";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import fontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
-import { Layer } from "../lifecycle";
+import { Layer } from "./ARElement";
 import { palette } from "../config";
 export class Name extends Layer {
   async load() {

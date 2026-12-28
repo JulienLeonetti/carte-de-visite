@@ -4,10 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build --base ./ --target es2020",
     "preview": "vite preview",
-    "target": "node scripts/target.mjs",
-    "test": "node scripts/test.mjs",
     "deploy": "npm run build && gh-pages -d dist --nojekyll"
   },
   "dependencies": {
@@ -19,8 +17,6 @@
   "devDependencies": {
     "@types/three": "0.160.0",
     "gh-pages": "6.3.0",
-    "playwright-core": "1.55.0",
-    "prettier": "3.5.3",
     "typescript": "5.8.3",
     "vite": "6.4.3"
   }
