@@ -8,7 +8,7 @@ Ouvrir la cible sur un autre écran ou l’imprimer. Sur téléphone, ouvrir le 
 
 ## Lire le code
 
-Commencer par **src/config.ts**, puis suivre une entrée de la liste dans **src/registry.ts** jusqu’à sa classe. Exemple avec la vidéo, qui démarre à 3,3 secondes et se déploie en 1,2 seconde.
+Commencer par **src/config.ts**, puis suivre une entrée de la liste dans **src/registry.ts** jusqu’à sa classe. Exemple avec la vidéo, qui démarre à 5 secondes et se déploie en 1,2 seconde.
 
 ~~~mermaid
 flowchart LR
@@ -33,7 +33,7 @@ src/
   lifecycle.ts         Interface ARElement et base Layer
   registry.ts          Associe un type à une classe
   elements/
-    flowers.ts         Tiges, fleurs en relief et pétales en vol
+    FlowerInvasion.ts  Projection et invasion en canvas 2D
     name.ts            Nom extrudé
     film.ts            Vidéo en texture
     model.ts           GLB en suspension et en rotation
@@ -45,18 +45,18 @@ LEONETTI-AirCard.txt   Liens pour le rendu ENT
 
 Chaque élément suit cinq étapes communes. **load** prépare les ressources, **show** affiche, **update** anime, **hide** masque et **dispose** libère les ressources. Pour ajouter un type, créer une classe qui hérite de Layer dans elements, l’inscrire dans registry et placer son entrée dans config. Le moteur reste inchangé.
 
-## Animation de neuf secondes
+## Invasion en sept secondes
 
-| Début | Effet |
+| Temps | Animation |
 | --- | --- |
-| 0 s | Douze fleurs éclosent depuis les motifs imprimés. |
-| 1 s | Des pétales volent autour de la carte. |
-| 2,2 s | Le nom apparaît en relief. |
-| 3,3 s | La vidéo se déploie au-dessus de la carte. |
-| 6,4 s | La vidéo se replie et le modèle prend sa place. |
-| 7 s | Les icônes portfolio, GitHub et LinkedIn se placent en arc. |
+| 0 à 1 s | Les douze motifs prennent vie aux centres imprimés. |
+| 1 à 4 s | 220 fleurs partent de ces centres et grandissent avec un rebond. |
+| 4 à 5 s | Le canvas fixe recouvre la caméra, même dans les coins. |
+| 5 à 7 s | Les fleurs se rétractent des bords au centre. Le nom, la vidéo, le modèle et les icônes apparaissent ensemble. |
 
-La vidéo et le modèle alternent selon un cycle de treize secondes. Le film est suspendu quand il est masqué. La perte de suivi suspend la scène jusqu’au retour de la carte.
+Les deux motifs SVG ont été retracés à partir du JPG de 258 × 173 pixels. Le dessin reste approximatif à fort grossissement. FlowerInvasion prépare ces deux images une seule fois puis les réutilise dans un canvas 2D. Le calque est masqué après sept secondes.
+
+Dans src/config.ts, invasion règle les repères, la densité de pixels, le nombre de fleurs, le rebond, la rotation et les durées. Le total est plafonné à 300. Une perte courte suspend la scène. Après trois secondes hors champ (newScanDelay), une nouvelle détection relance la chronologie.
 
 ## Lancer et publier
 
@@ -85,4 +85,5 @@ npm run dev
 **Comment gérer une perte de suivi ?** L’horloge s’arrête, la vidéo passe en pause et le contexte audio est suspendu. À la reprise, le temps hors champ est exclu du calcul.
 
 Les logos GitHub et LinkedIn proviennent de Simple Icons. Les licences DM Sans et Helvetiker sont dans public.
+
 

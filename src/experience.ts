@@ -1,4 +1,5 @@
-﻿import { DirectionalLight, HemisphereLight } from "three";
+﻿import { newScanDelay } from "./config";
+import { DirectionalLight, HemisphereLight } from "three";
 import { Engine } from "./engine";
 import { createStage } from "./stage";
 
@@ -25,13 +26,17 @@ export async function experience(
       : "Cadrez la carte de Julien";
     if (!active) renderer.clear();
   }
+  let lostAt = 0;
   const { scene, camera, renderer, root, start, stop } = await createStage(container, preview, (value) => {
+    if (!value) lostAt = performance.now();
+    if (value && ready && lostAt && performance.now() - lostAt >= newScanDelay) engine.elapsed = 0;
     found = value;
     sync();
   });
   const light = new DirectionalLight(0xfff2d5, 2.1);
   light.position.set(-2, 4, 5);
   scene.add(new HemisphereLight(0xfff9ea, 0xe1b783, 1.72), light);
+  root.userData.camera = camera;
   const engine = new Engine(root);
   await Promise.all([engine.load(), start()]);
   ready = true;

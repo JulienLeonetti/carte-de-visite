@@ -44,15 +44,32 @@ await run(true, async (page, url) => {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: ".local/mobile.png" });
   await page.waitForSelector("body.active", { state: "attached" });
-  await page.waitForTimeout(2800);
+  await page.waitForTimeout(550);
+  await page.screenshot({ path: ".local/origins.png" });
+  await page.waitForTimeout(2150);
   await page.screenshot({ path: ".local/bloom.png" });
-  await page.setViewportSize({ width: 1250, height: 800 });
+  await page.waitForTimeout(1580);
+  const opaque = () =>
+    page.evaluate(() => {
+      const c = document.querySelector("#invasion");
+      return c
+        .getContext("2d")
+        .getImageData(0, 0, c.width, c.height)
+        .data.every((v, i) => i % 4 !== 3 || v === 255);
+    });
+  assert(await opaque(), "Couverture portrait incomplète");
+  await page.screenshot({ path: ".local/full.png" });
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.waitForTimeout(180);
+  assert(await opaque(), "Couverture paysage incomplète");
   await page.screenshot({ path: ".local/desktop.png" });
 
   await page.waitForSelector("canvas");
-  await page.waitForTimeout(2450);
+  await page.waitForTimeout(1070);
+  await page.screenshot({ path: ".local/retreat.png" });
+  await page.waitForSelector("#invasion", { state: "hidden" });
   await page.screenshot({ path: ".local/film.png" });
-  await page.waitForTimeout(4450);
+  await page.waitForTimeout(2550);
   await page.screenshot({ path: ".local/demo.png" });
   assert(await page.evaluate(() => window.videos.some((v) => v.currentTime > 0)));
   console.log("Aperçu + vidéo OK");
@@ -64,7 +81,7 @@ await run(true, async (page, url) => {
   await page.click("#sound");
   await page.waitForFunction(() => window.context?.state === "running");
   console.log("Cible reconnue");
-  await page.waitForTimeout(5100);
+  await page.waitForTimeout(7300);
   await page.screenshot({ path: ".local/scan.png" });
   await page.evaluate(() => (window.blank = true));
   await found.waitFor({ state: "detached", timeout: 45000 });
@@ -73,6 +90,14 @@ await run(true, async (page, url) => {
   await page.evaluate(() => (window.blank = false));
   await found.waitFor({ state: "attached", timeout: 45000 });
   await page.waitForFunction(() => window.videos.some((v) => v.src.endsWith(".mp4") && !v.paused));
+  assert(await page.locator("#invasion").isHidden(), "Relecture après perte brève");
+  await page.evaluate(() => (window.blank = true));
+  await found.waitFor({ state: "detached", timeout: 45000 });
+  await page.waitForTimeout(3200);
+  await page.evaluate(() => (window.blank = false));
+  await found.waitFor({ state: "attached", timeout: 45000 });
+  await page.waitForSelector("#invasion", { state: "visible", timeout: 2500 });
+  console.log("Nouveau scan OK");
   assert.deepEqual(errors, []);
   console.log("Perte et reprise OK");
 });

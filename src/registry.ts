@@ -1,14 +1,14 @@
 ﻿import type { Group } from "three";
 import type { Cue } from "./config";
 import type { ARElement } from "./lifecycle";
-import { Flowers, Drift } from "./elements/flowers";
+import { FlowerInvasion } from "./elements/FlowerInvasion";
 import { Name } from "./elements/name";
 import { Film } from "./elements/film";
 import { Model } from "./elements/model";
 import { Links } from "./elements/links";
 export const registry = {
-  flowers: Flowers,
-  drift: Drift,
+  invasion: FlowerInvasion,
+
   name: Name,
   film: Film,
   model: Model,
