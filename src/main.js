@@ -1,4 +1,4 @@
-﻿import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-500.css";
 import { media, card, registry, timeline, newScanDelay } from "./config";
 const feed = document.querySelector("video");
 const get = (id) => document.getElementById(id);
@@ -46,7 +46,6 @@ async function openCamera() {
     audio: false,
   });
   await feed.play();
-  status.textContent = "Initialisation du suivi…";
 }
 async function createStage(track) {
   const container = get("stage");
@@ -109,7 +108,6 @@ async function experience() {
   function sync() {
     if (!ready) return;
     active = found && !document.hidden;
-    document.body.classList.toggle("active", active);
     syncAudio();
     if (!active)
       for (const track of tracks) {
@@ -117,11 +115,6 @@ async function experience() {
         track.shown = false;
       }
     last = performance.now();
-    status.textContent = found
-      ? preview
-        ? "Aperçu sans caméra"
-        : "Carte détectée"
-      : "Cadrez la carte de Julien";
     if (!active) renderer.clear();
   }
   let lostAt = 0;
@@ -203,13 +196,12 @@ async function launch() {
   } catch (error) {
     console.error(error);
     feed.srcObject?.getTracks().forEach((t) => t.stop());
-    document.body.className = "error";
     status.textContent = preview
       ? "WebGL indisponible sur ce navigateur."
       : error instanceof DOMException && error.name === "NotAllowedError"
         ? "Autorisez la caméra dans les réglages du site."
         : "Impossible de lancer la caméra ou le suivi.";
-    get("fallback").hidden = false;
+    get("message").hidden = false;
   }
 }
 void launch();
