@@ -30,37 +30,46 @@ async function openCamera() {
 const viewport = new Matrix4();
 const local = new Matrix4();
 const transform = new Matrix4();
-function renderCard(root, camera) {
+function renderCard(root, camera, tracked) {
   cardView.hidden = false;
   const width = cardView.offsetWidth;
   const w = container.clientWidth;
   const h = container.clientHeight;
   if (!width || !w || !h) return;
 
-  root.updateWorldMatrix(true, false);
-  camera.updateMatrixWorld();
-  const size = 1.1;
-  local.makeScale(size / width, -size / width, 1 / width);
-  local.setPosition(-size / 2, card.ratio * size / 2, 0.018);
-  viewport.set(
-    w / 2, 0, 0, w / 2,
-    0, -h / 2, 0, h / 2,
-    0, 0, 1, 0,
-    0, 0, 0, 1,
-  );
-  transform.copy(viewport)
-    .multiply(camera.projectionMatrix)
-    .multiply(camera.matrixWorldInverse)
-    .multiply(root.matrixWorld)
-    .multiply(local);
+  if (tracked) {
+    root.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
+    const size = 1.1;
+    local.makeScale(size / width, -size / width, 1 / width);
+    local.setPosition(-size / 2, card.ratio * size / 2, 0.018);
+    viewport.set(
+      w / 2, 0, 0, w / 2,
+      0, -h / 2, 0, h / 2,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    );
+    transform.copy(viewport)
+      .multiply(camera.projectionMatrix)
+      .multiply(camera.matrixWorldInverse)
+      .multiply(root.matrixWorld)
+      .multiply(local);
 
-  const perspective = transform.elements[15];
-  if (!Number.isFinite(perspective) || perspective <= 0) {
-    cardView.hidden = true;
-    return;
+    const perspective = transform.elements[15];
+    tracked = Number.isFinite(perspective) && perspective > 0;
+    // Normaliser w pour une matrice CSS stable, y compris sur Safari mobile.
+    if (tracked) transform.multiplyScalar(1 / perspective);
   }
-  // Normaliser w pour une matrice CSS stable, y compris sur Safari mobile.
-  transform.multiplyScalar(1 / perspective);
+
+  if (!tracked) {
+    // Après le scan, la carte reste devant la caméra même sans le marqueur physique.
+    const height = cardView.offsetHeight;
+    const scale = Math.min(w * 0.94 / width, h * 0.86 / height, 2);
+    transform.makeScale(scale, scale, 1);
+    transform.setPosition((w - width * scale) / 2, (h - height * scale) / 2, 0);
+  }
+
+  cardView.style.transition = tracked ? "" : "transform 300ms ease-out";
   cardView.style.transform = `matrix3d(${transform.elements.join(",")})`;
 }
 
@@ -134,8 +143,7 @@ async function launch() {
       }
       // Révéler la carte HD pendant le retrait des fleurs, puis suivre sa pose en continu.
       if (started && elapsed >= invasion.cover) {
-        if (tracker.isVisible()) renderCard(root, tracker.camera);
-        else cardView.hidden = true;
+        renderCard(root, tracker.camera, tracker.isVisible());
       }
       frame = requestAnimationFrame(update);
     }
