@@ -3,8 +3,8 @@ import { ARElement, ease } from "./ARElement";
 
 export class Links extends ARElement {
   icons = [];
+  container = document.getElementById("socials");
   async load() {
-    const container = document.getElementById("socials");
     const namespace = "http://www.w3.org/2000/svg";
     for (const { path, title } of [siGithub, siInstagram, siLinkedin]) {
       const icon = document.createElementNS(namespace, "svg");
@@ -14,11 +14,12 @@ export class Links extends ARElement {
       const shape = document.createElementNS(namespace, "path");
       shape.setAttribute("d", path);
       icon.append(shape);
-      container.append(icon);
+      this.container.append(icon);
       this.icons.push(icon);
     }
   }
   update(p) {
+    this.container.style.opacity = ease(p / 0.45);
     this.icons.forEach((icon, i) => {
       const u = ease((p - i * 0.21) / 0.58);
       icon.style.opacity = u;

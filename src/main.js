@@ -25,12 +25,50 @@ async function openCamera() {
   await feed.play();
 }
 
+// Reprojeter le plan de la carte dans le flux vidéo avec la pose NFT courante.
+// La matrice homogène conserve la perspective et l'inclinaison de la carte physique.
+const viewport = new Matrix4();
+const local = new Matrix4();
+const transform = new Matrix4();
+function renderCard(root, camera) {
+  cardView.hidden = false;
+  const width = cardView.offsetWidth;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (!width || !w || !h) return;
+
+  root.updateWorldMatrix(true, false);
+  camera.updateMatrixWorld();
+  const size = 1.1;
+  local.makeScale(size / width, -size / width, 1 / width);
+  local.setPosition(-size / 2, card.ratio * size / 2, 0.018);
+  viewport.set(
+    w / 2, 0, 0, w / 2,
+    0, -h / 2, 0, h / 2,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  );
+  transform.copy(viewport)
+    .multiply(camera.projectionMatrix)
+    .multiply(camera.matrixWorldInverse)
+    .multiply(root.matrixWorld)
+    .multiply(local);
+
+  const perspective = transform.elements[15];
+  if (!Number.isFinite(perspective) || perspective <= 0) {
+    cardView.hidden = true;
+    return;
+  }
+  // Normaliser w pour une matrice CSS stable, y compris sur Safari mobile.
+  transform.multiplyScalar(1 / perspective);
+  cardView.style.transform = `matrix3d(${transform.elements.join(",")})`;
+}
+
 async function launch() {
   const root = new Group();
   let tracker;
   let tracks = [];
   let started = false;
-  let revealed = false;
   let elapsed = 0;
   let last;
   let frame;
@@ -51,6 +89,7 @@ async function launch() {
     disposed = true;
     cancelAnimationFrame(frame);
     closeTracker();
+    cardView.hidden = true;
     for (const { element } of tracks) element.hide();
     status.textContent = error.name === "NotAllowedError"
       ? "Autorise la caméra dans les réglages du site, puis recharge la page."
@@ -80,8 +119,8 @@ async function launch() {
           return;
         }
       }
-      if (started) {
-        elapsed += last === undefined ? 0 : (now - last) / 1000;
+      if (started && elapsed < animationEnd) {
+        elapsed = Math.min(animationEnd, elapsed + (last === undefined ? 0 : (now - last) / 1000));
         last = now;
         for (const track of tracks) {
           const { element, cue } = track;
@@ -92,20 +131,18 @@ async function launch() {
           }
           element.update(ease((elapsed - cue.start) / cue.length), elapsed);
         }
-        // La carte numérique prend la place du flux sous la floraison opaque.
-        if (!revealed && elapsed >= invasion.cover) {
-          revealed = true;
-          closeTracker();
-          cardView.hidden = false;
-        }
-        if (elapsed >= animationEnd) return;
+      }
+      // Révéler la carte HD pendant le retrait des fleurs, puis suivre sa pose en continu.
+      if (started && elapsed >= invasion.cover) {
+        if (tracker.isVisible()) renderCard(root, tracker.camera);
+        else cardView.hidden = true;
       }
       frame = requestAnimationFrame(update);
     }
     function visibility() {
       cancelAnimationFrame(frame);
       last = undefined;
-      if (!disposed && !document.hidden && elapsed < animationEnd) frame = requestAnimationFrame(update);
+      if (!disposed && !document.hidden) frame = requestAnimationFrame(update);
     }
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", (event) => {
@@ -149,6 +186,7 @@ async function createTracker(root, track) {
   });
   const flip = new Matrix4().makeRotationX(Math.PI);
   let lastFrame = -Infinity;
+  let lastSeen = -Infinity;
   function resize() {
     const { clientWidth: w, clientHeight: h } = container;
     const scale = Math.min(w, h);
@@ -169,6 +207,7 @@ async function createTracker(root, track) {
     controller.addEventListener("getNFTMarker", (event) => {
       marker.matrix.fromArray(event.data.matrix).premultiply(flip);
       marker.matrixWorldNeedsUpdate = true;
+      lastSeen = performance.now();
       track();
     });
     resize();
@@ -192,5 +231,5 @@ async function createTracker(root, track) {
     window.removeEventListener("resize", resize);
     if (context.arController) context.dispose();
   }
-  return { camera, start, detect, stop };
+  return { camera, start, detect, stop, isVisible: () => performance.now() - lastSeen < 400 };
 }
