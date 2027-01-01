@@ -20,7 +20,7 @@
         place-items: center;
         overflow: hidden;
         isolation: isolate;
-        background: radial-gradient(ellipse at center, #284b34, #10271a 82%);
+        background: #10271a;
       }
       #camera {
         position: absolute;
@@ -37,11 +37,15 @@
         font: 16px/1.5 system-ui, sans-serif;
       }
       #card-view {
-        width: min(94vw, 1200px, calc((100dvh - 100px) * 1.49));
-        max-width: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 640px;
+        transform-origin: 0 0;
+        pointer-events: none;
         display: grid;
         justify-items: center;
-        gap: 18px;
+        gap: 22px;
       }
       #card-image {
         display: block;
@@ -50,19 +54,27 @@
         box-shadow: 0 12px 40px #0005;
       }
       #socials {
-        height: 44px;
         display: flex;
-        gap: 16px;
+        gap: 14px;
         align-items: center;
+        padding: 12px;
+        border: 2px solid #ffffffe0;
+        border-radius: 40px;
+        background: #e7e7edb8;
+        -webkit-backdrop-filter: blur(20px) saturate(70%);
+        backdrop-filter: blur(20px) saturate(70%);
+        box-shadow: 0 12px 30px #0003, inset 0 1px 5px #fff9;
+        opacity: 0;
       }
       #socials svg {
-        width: 42px;
-        height: 42px;
-        padding: 10px;
-        border: 1.5px solid #fcd85d;
-        border-radius: 50%;
-        background: #0d3722;
-        fill: #fcd85d;
+        width: 80px;
+        height: 80px;
+        padding: 20px;
+        border: 1.5px solid #fff;
+        border-radius: 26px;
+        background: linear-gradient(160deg, #fff, #d6d6dc);
+        box-shadow: 0 4px 10px #0002, inset 0 1px 2px #fff;
+        fill: #34343b;
         opacity: 0;
         transform: translateY(10px) scale(0.8);
       }
@@ -75,7 +87,7 @@
         z-index: 10;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CqFcT5zi.js"></script>
+    <script type="module" crossorigin src="./assets/index-B9VBuRXh.js"></script>
   </head>
   <body>
     <main id="stage">
