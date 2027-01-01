@@ -1,8 +1,27 @@
 import { Vector3 } from "three";
 import { ARElement, ease } from "./ARElement";
 import { card, invasion as cfg } from "../config";
-const fraction = (n) => n - Math.floor(n);
 const mix = (a, b, p) => a + (b - a) * p;
+function makeField() {
+  const columns = Math.ceil(Math.sqrt(cfg.count * innerWidth / innerHeight));
+  const rows = Math.ceil(cfg.count / columns);
+  const field = Array.from({ length: columns * rows }, (_, i) => ({
+    x: (i % columns + Math.random()) / columns,
+    y: (Math.floor(i / columns) + Math.random()) / rows,
+    angle: Math.random() * Math.PI * 2,
+    source: Math.floor(Math.random() * cfg.printed.length),
+    start: Math.random(),
+    exit: Math.random(),
+    size: mix(1.85, 3.3, Math.random()),
+    motif: Math.floor(Math.random() * cfg.motifs.length),
+  }));
+  // Mélanger aussi l'ordre de superposition pour éviter des rangées visibles.
+  for (let i = field.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [field[i], field[j]] = [field[j], field[i]];
+  }
+  return field;
+}
 // Chaque motif est rasterisé une seule fois, même lorsque 220 fleurs sont visibles.
 async function sprite(url) {
   const image = new Image();
@@ -19,13 +38,7 @@ export class FlowerInvasion extends ARElement {
   motifs = [];
   origins = cfg.printed.map(() => new Vector3());
   camera;
-  field = Array.from({ length: Math.min(cfg.count, 300 - cfg.printed.length) }, (_, i) => {
-    // Répartition régulière sans grille visible, stable à la reprise.
-    const x = fraction(0.5 + i * 0.754877666),
-      y = fraction(0.5 + i * 0.569840296);
-    const edge = 2 * Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5));
-    return { x, y, edge, angle: i * 2.4, source: i % cfg.printed.length };
-  });
+  field = makeField();
   async load() {
     this.camera = this.node.parent.userData.camera;
     this.motifs = await Promise.all(cfg.motifs.map(sprite));
@@ -108,21 +121,21 @@ export class FlowerInvasion extends ARElement {
     }
     if (t < cfg.spread) return;
     const unit = Math.sqrt((w * h) / this.field.length);
-    this.field.forEach(({ x, y, edge, angle, source }, i) => {
-      const rank = i / this.field.length;
-      const start = cfg.spread + Math.sqrt(rank) * (cfg.cover - cfg.spread - cfg.growth);
+    this.field.forEach((flower) => {
+      const { x, y, angle, source, motif } = flower;
+      const start = cfg.spread + Math.sqrt(flower.start) * (cfg.cover - cfg.spread - cfg.growth);
       if (t < start) return;
       const enter = ease((t - start) / cfg.growth);
-      const exit = ease((t - cfg.retreat - (1 - edge) * (cfg.end - cfg.retreat - cfg.shrink)) / cfg.shrink);
+      const exit = ease((t - cfg.retreat - flower.exit * (cfg.end - cfg.retreat - cfg.shrink)) / cfg.shrink);
       if (exit === 1) return;
       const bounce =
         enter < 0.73
           ? (1 + cfg.bounce) * ease(enter / 0.73)
           : 1 + cfg.bounce * (1 - ease((enter - 0.73) / 0.27));
       const origin = this.origins[source];
-      const size = unit * (1.85 + rank * 1.45) * bounce * (1 - exit);
+      const size = unit * flower.size * bounce * (1 - exit);
       this.draw(
-        i % this.motifs.length,
+        motif,
         mix(origin.x, x * (w + unit) - unit / 2, enter),
         mix(origin.y, y * (h + unit) - unit / 2, enter),
         size,

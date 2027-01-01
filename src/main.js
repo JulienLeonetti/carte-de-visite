@@ -1,228 +1,177 @@
-import { media, card, invasion, registry, timeline, newScanDelay } from "./config";
-const feed = document.querySelector("video");
-const get = (id) => document.getElementById(id);
-const status = get("status"),
-  sound = get("sound");
-const preview = new URLSearchParams(location.search).has("demo");
-let audio,
-  enabled = false,
-  active = false;
-function syncAudio() {
-  if (!audio) return;
-  if (active && enabled) void audio.resume();
-  else void audio.suspend();
+import { Camera, Group, Matrix4, OrthographicCamera } from "three";
+import { card, invasion, registry, timeline } from "./config";
+import { ease } from "./elements/ARElement";
+
+const container = document.getElementById("stage");
+const feed = document.getElementById("camera");
+const cardView = document.getElementById("card-view");
+const image = document.getElementById("card-image");
+const params = new URLSearchParams(location.search);
+// Le scan reste disponible sur mobile et via ?ar. ?demo affiche directement la carte.
+const scan = !params.has("demo") && (params.has("ar") || matchMedia("(pointer: coarse)").matches);
+
+function stopCamera() {
+  feed.srcObject?.getTracks().forEach((track) => track.stop());
+  feed.srcObject = null;
+  feed.hidden = true;
 }
-sound.onclick = async () => {
-  try {
-    enabled = !enabled;
-    sound.setAttribute("aria-pressed", String(enabled));
-    sound.setAttribute("aria-label", enabled ? "Couper le son" : "Activer le son");
-    if (audio) return syncAudio();
-    audio = new AudioContext();
-    await audio.resume();
-    syncAudio();
-    const gain = audio.createGain();
-    gain.gain.value = media.volume;
-    gain.connect(audio.destination);
-    const source = audio.createBufferSource();
-    source.buffer = await audio.decodeAudioData(await (await fetch(media.sound)).arrayBuffer());
-    source.loop = true;
-    source.connect(gain);
-    source.start();
-  } catch {
-    sound.hidden = true;
-  }
-};
+
 async function openCamera() {
-  if (preview) {
-    feed.remove();
-    get("back").hidden = false;
-    return;
-  }
   if (!navigator.mediaDevices?.getUserMedia) throw Error("Caméra indisponible");
   feed.srcObject = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: "environment" } },
     audio: false,
   });
+  cardView.hidden = true;
+  feed.hidden = false;
   await feed.play();
 }
-async function createStage(track) {
-  const container = get("stage");
-  const density = Math.min(1.35, devicePixelRatio);
-  const {
-    Scene,
-    Group,
-    Mesh,
-    PlaneGeometry,
-    MeshBasicMaterial,
-    TextureLoader,
-    SRGBColorSpace,
-    OrthographicCamera,
-    WebGLRenderer,
-  } = await import("three");
-  const { release } = await import("./elements/ARElement");
-  const scene = new Scene(),
-    root = new Group();
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setClearColor(0, 0);
-  renderer.setPixelRatio(density);
-  container.append(renderer.domElement);
-  if (!preview) return createTracker({ scene, root, renderer, container, track });
+
+function createPreview(root) {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
-  camera.position.z = 3;
-  scene.add(root);
-  const map = await new TextureLoader().loadAsync(card.image);
-  map.colorSpace = SRGBColorSpace;
-  root.add(new Mesh(new PlaneGeometry(1, card.ratio), new MeshBasicMaterial({ map })));
+  root.removeFromParent();
+  root.position.set(0, 0, 0);
+  root.scale.setScalar(1);
+  cardView.hidden = false;
   function resize() {
-    const { clientWidth: w, clientHeight: h } = container;
-    const scale = Math.min(w / 1.22, h / 1.64);
-    camera.left = -(camera.right = w / (2 * scale));
-    camera.bottom = -(camera.top = h / (2 * scale));
-    camera.position.y = 0.15;
+    const rect = image.getBoundingClientRect();
+    const stage = container.getBoundingClientRect();
+    const scale = rect.width;
+    if (!scale) return;
+    camera.left = -(camera.right = stage.width / (2 * scale));
+    camera.bottom = -(camera.top = stage.height / (2 * scale));
+    camera.position.set(
+      (stage.width / 2 - (rect.left - stage.left + rect.width / 2)) / scale,
+      ((rect.top - stage.top + rect.height / 2) - stage.height / 2) / scale,
+      3,
+    );
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
   }
   resize();
   window.addEventListener("resize", resize);
-  return {
-    root,
-    scene,
-    camera,
-    renderer,
-    start: async () => track(true),
-    stop: () => {
-      window.removeEventListener("resize", resize);
-      release(root);
-    },
-  };
+  return { camera, stop: () => window.removeEventListener("resize", resize) };
 }
-async function experience() {
-  const { ease } = await import("./elements/ARElement");
-  let elapsed = 0;
-  let found = false,
-    ready = false,
-    last = 0;
-  function sync() {
-    if (!ready) return;
-    // Apr?s d?tection, terminer la floraison m?me si la carte sort du champ.
-    active = !document.hidden && (found || (lostAt > 0 && elapsed < invasion.end));
-    syncAudio();
-    if (!active)
-      for (const track of tracks) {
-        if (track.shown) track.element.hide();
-        track.shown = false;
-      }
-    last = performance.now();
-    if (!active) renderer.clear();
-  }
-  let lostAt = 0;
-  const { scene, camera, renderer, root, start, stop, detect } = await createStage((value) => {
-    if (!value) lostAt = performance.now();
-    if (value && elapsed >= invasion.end && lostAt && performance.now() - lostAt >= newScanDelay)
-      elapsed = 0;
-    found = value;
-    sync();
-  });
-  root.userData.camera = camera;
-  const loading = timeline.map(async (cue) => {
-    const Element = await registry[cue.type]();
-    const element = new Element(root, cue);
-    await element.load();
-    return { element, cue, shown: false };
-  });
-  const [tracks] = await Promise.all([Promise.all(loading), start()]);
-  ready = true;
-  sync();
-  document.addEventListener("visibilitychange", sync);
-  let frameCount = 0,
-    sample = 0;
-  const debug = new URLSearchParams(location.search).has("fps");
-  const counter = document.createElement("output");
-  if (debug) get("stage").append(counter);
-  renderer.setAnimationLoop(() => {
-    if (!document.hidden) detect?.();
-    if (!active) return;
-    const now = performance.now(),
-      dt = Math.max(0, (now - last) / 1000);
-    last = now;
-    elapsed += dt;
-    if (!found && elapsed >= invasion.end) {
-      sync();
-      return;
-    }
-    for (const track of tracks) {
-      if (!found && track.cue.type !== "invasion") continue;
-      const { element, cue } = track;
-      if (elapsed < cue.start) continue;
-      if (!track.shown) {
-        element.show();
-        track.shown = true;
-      }
-      element.update(ease((elapsed - cue.start) / cue.length), elapsed);
-    }
-    if (preview) {
-      root.rotation.y = 0.11 * Math.sin(elapsed * 0.67);
-      root.rotation.x = -0.14 + 0.065 * Math.cos(elapsed * 0.7);
-    }
-    if (found) renderer.render(scene, camera);
-    else renderer.clear();
-    if (debug) {
-      frameCount++;
-      sample += dt;
-      if (sample >= 1) {
-        counter.textContent =
-          Math.round(frameCount / sample) + " i/s · " + renderer.info.render.calls + " appels";
-        frameCount = sample = 0;
-      }
-    }
-  });
-  window.addEventListener(
-    "pagehide",
-    (e) => {
-      if (e.persisted) return;
-      ready = false;
-      document.removeEventListener("visibilitychange", sync);
-      renderer.setAnimationLoop(null);
-      for (const track of tracks) track.element.dispose();
-      stop();
-      renderer.dispose();
-      void audio?.close();
-    },
-    { once: true },
-  );
-}
+
 async function launch() {
+  const root = new Group();
+  let tracker;
+  let preview;
+  let started = !scan;
+  let revealed = false;
+  let elapsed = 0;
+  let last;
+  let frame;
+  let disposed = false;
+
+  function closeTracker() {
+    try {
+      tracker?.stop();
+    } finally {
+      tracker = undefined;
+      stopCamera();
+    }
+  }
+  function showPreview() {
+    closeTracker();
+    preview ??= createPreview(root);
+    root.userData.camera = preview.camera;
+    started = true;
+  }
   try {
-    await openCamera();
-    await experience();
+    await image.decode();
+    if (scan) {
+      try {
+        await openCamera();
+        tracker = await createTracker(root, () => { started = true; });
+        await tracker.start();
+        root.userData.camera = tracker.camera;
+      } catch (error) {
+        console.warn("Aperçu de la carte", error);
+        showPreview();
+      }
+    } else {
+      showPreview();
+    }
+
+    const tracks = await Promise.all(timeline.map(async (cue) => {
+      const Element = await registry[cue.type]();
+      const element = new Element(root, cue);
+      await element.load();
+      return { element, cue, shown: false };
+    }));
+    const animationEnd = Math.max(...timeline.map(({ start, length }) => start + length));
+
+    function update(now) {
+      if (disposed || document.hidden) return;
+      if (tracker) {
+        try {
+          tracker.detect();
+        } catch (error) {
+          console.warn("Aperçu de la carte", error);
+          showPreview();
+          for (const { element } of tracks) {
+            if (element.camera) element.camera = preview.camera;
+          }
+        }
+      }
+      if (started) {
+        elapsed += last === undefined ? 0 : (now - last) / 1000;
+        last = now;
+        for (const track of tracks) {
+          const { element, cue } = track;
+          if (elapsed < cue.start) continue;
+          if (!track.shown) {
+            element.show();
+            track.shown = true;
+          }
+          element.update(ease((elapsed - cue.start) / cue.length), elapsed);
+        }
+        // La carte numérique prend la place du flux sous la floraison opaque.
+        if (!revealed && elapsed >= invasion.cover) {
+          revealed = true;
+          closeTracker();
+          cardView.hidden = false;
+        }
+        if (elapsed >= animationEnd) return;
+      }
+      frame = requestAnimationFrame(update);
+    }
+    function visibility() {
+      cancelAnimationFrame(frame);
+      last = undefined;
+      if (!document.hidden && elapsed < animationEnd) frame = requestAnimationFrame(update);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", (event) => {
+      if (event.persisted) return;
+      disposed = true;
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", visibility);
+      closeTracker();
+      preview?.stop();
+      for (const { element } of tracks) element.dispose();
+    });
+    visibility();
   } catch (error) {
     console.error(error);
-    feed.srcObject?.getTracks().forEach((t) => t.stop());
-    status.textContent = preview
-      ? "WebGL indisponible sur ce navigateur."
-      : error instanceof DOMException && error.name === "NotAllowedError"
-        ? "Autorisez la caméra dans les réglages du site."
-        : "Impossible de lancer la caméra ou le suivi.";
-    get("message").hidden = false;
+    closeTracker();
+    cardView.hidden = false;
   }
 }
 void launch();
 
 // AR.js suit les points caractéristiques de la carte (Natural Feature Tracking).
-async function createTracker({ scene, root, renderer, container, track }) {
+async function createTracker(root, track) {
   const { ArToolkitContext } = await import("@ar-js-org/ar.js/three.js/build/ar-threex.mjs");
-  const { Camera, Group, Matrix4 } = await import("three");
-  const camera = new Camera(),
-    marker = new Group();
+  const camera = new Camera();
+  const marker = new Group();
   marker.matrixAutoUpdate = false;
-  scene.add(marker);
   marker.add(root);
   // NFT donne les coordonnées en millimètres depuis le coin inférieur gauche.
   root.scale.setScalar(card.widthMm);
   root.position.set(card.widthMm / 2, (card.widthMm * card.ratio) / 2, 0);
-  const width = 480,
-    height = 360;
+  const width = 480;
+  const height = 360;
   const frame = document.createElement("canvas");
   frame.width = width;
   frame.height = height;
@@ -236,19 +185,15 @@ async function createTracker({ scene, root, renderer, container, track }) {
     maxDetectionRate: 60,
   });
   const flip = new Matrix4().makeRotationX(Math.PI);
-  let visible = false,
-    lastSeen = -Infinity,
-    lastFrame = -Infinity;
+  let lastFrame = -Infinity;
   function resize() {
     const { clientWidth: w, clientHeight: h } = container;
-    renderer.setSize(w, h);
     const scale = Math.min(w, h);
     camera.projectionMatrix
       .makeScale((scale * width) / height / w, scale / h, 1)
       .multiply(context.getProjectionMatrix());
-    // Profondeur adaptée aux millimètres pour éviter le scintillement des surfaces proches.
-    const near = 5,
-      far = 4000;
+    const near = 5;
+    const far = 4000;
     camera.projectionMatrix.elements[10] = -(far + near) / (far - near);
     camera.projectionMatrix.elements[14] = (-2 * far * near) / (far - near);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -261,7 +206,7 @@ async function createTracker({ scene, root, renderer, container, track }) {
     controller.addEventListener("getNFTMarker", (event) => {
       marker.matrix.fromArray(event.data.matrix).premultiply(flip);
       marker.matrixWorldNeedsUpdate = true;
-      lastSeen = performance.now();
+      track();
     });
     resize();
     window.addEventListener("resize", resize);
@@ -270,8 +215,8 @@ async function createTracker({ scene, root, renderer, container, track }) {
     const now = performance.now();
     if (now - lastFrame < 1000 / 24) return;
     lastFrame = now;
-    const w = feed.videoWidth,
-      h = feed.videoHeight;
+    const w = feed.videoWidth;
+    const h = feed.videoHeight;
     if (!w || !h || feed.readyState < 2) return;
     // Même recadrage centré que la vidéo CSS en mode cover.
     const scale =
@@ -279,16 +224,10 @@ async function createTracker({ scene, root, renderer, container, track }) {
       Math.max(container.clientWidth / w, container.clientHeight / h);
     pixels.drawImage(feed, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
     context.update(pixels.getImageData(0, 0, width, height));
-    const found = performance.now() - lastSeen < 250;
-    if (visible !== found) {
-      visible = found;
-      track(found);
-    }
   }
   function stop() {
     window.removeEventListener("resize", resize);
-    context.dispose();
-    feed.srcObject.getTracks().forEach((t) => t.stop());
+    if (context.arController) context.dispose();
   }
-  return { scene, root, renderer, camera, start, detect, stop };
+  return { camera, start, detect, stop };
 }

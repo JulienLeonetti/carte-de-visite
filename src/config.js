@@ -1,13 +1,11 @@
 export const card = {
-  image: "./carte-visite.jpg",
   target: "./carte",
   ratio: 173 / 258,
   widthMm: (774 * 25.4) / 230,
 };
-export const media = { sound: "./jardin.mp3", volume: 0.14 };
 export const invasion = {
   motifs: ["./fleur-4.svg", "./fleur-5.svg"],
-  background: "#213424",
+  background: "#0d3722",
   count: 220,
   density: 1.35,
   spread: 1,
@@ -34,10 +32,9 @@ export const invasion = {
     [11, 625, 210, -28, 1],
   ],
 };
-export const newScanDelay = 3000;
 export const timeline = [
   { type: "invasion", start: 0, length: invasion.end, x: 0, y: 0, z: 0.002 },
-  { type: "links", start: invasion.end - 0.6, length: 1.1, x: 0, y: -0.43, z: 0.055 },
+  { type: "links", start: invasion.end - 0.3, length: 0.8, x: 0, y: -0.43, z: 0.055 },
 ];
 // Chargement différé pour ne pas retarder la demande de caméra.
 export const registry = {
