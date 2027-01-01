@@ -8,7 +8,7 @@ export const invasion = {
   background: "#0d3722",
   count: 220,
   density: 1.35,
-  spread: 1,
+  spread: 0.12,
   cover: 4,
   retreat: 5,
   end: 7,
@@ -16,20 +16,20 @@ export const invasion = {
   twist: 0.21,
   growth: 0.56,
   shrink: 0.61,
-  // x, y, largeur, rotation en degrés et motif. La carte mesure 1000 unités.
-  printed: [
-    [220, 543, 420, 0, 0],
-    [481, 323, 265, -8, 0],
-    [603, 100, 221, 85, 1],
-    [818, 140, 365, -43, 0],
-    [609, 258, 145, 50, 1],
-    [749, 398, 290, 0, 1],
-    [519, 562, 288, 11, 0],
-    [838, 568, 182, 32, 1],
-    [985, 483, 244, 36, 1],
-    [994, 295, 218, -32, 1],
-    [716, 639, 192, 50, 1],
-    [11, 625, 210, -28, 1],
+  // Points de départ des fleurs animées sur la carte, en unités sur 1000.
+  origins: [
+    [220, 543],
+    [481, 323],
+    [603, 100],
+    [818, 140],
+    [609, 258],
+    [749, 398],
+    [519, 562],
+    [838, 568],
+    [985, 483],
+    [994, 295],
+    [716, 639],
+    [11, 625],
   ],
 };
 export const timeline = [

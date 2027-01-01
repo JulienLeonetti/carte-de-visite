@@ -9,7 +9,7 @@ function makeField() {
     x: (i % columns + Math.random()) / columns,
     y: (Math.floor(i / columns) + Math.random()) / rows,
     angle: Math.random() * Math.PI * 2,
-    source: Math.floor(Math.random() * cfg.printed.length),
+    source: Math.floor(Math.random() * cfg.origins.length),
     start: Math.random(),
     exit: Math.random(),
     size: mix(1.85, 3.3, Math.random()),
@@ -36,7 +36,7 @@ export class FlowerInvasion extends ARElement {
   canvas = document.createElement("canvas");
   ctx = this.canvas.getContext("2d");
   motifs = [];
-  origins = cfg.printed.map(() => new Vector3());
+  origins = cfg.origins.map(() => new Vector3());
   camera;
   field = makeField();
   async load() {
@@ -91,39 +91,21 @@ export class FlowerInvasion extends ARElement {
       c.fillRect(0, 0, w, h);
       c.globalAlpha = 1;
     }
-    // Projection des repères papier vers les pixels de l'écran.
+    // Calculer les points de départ des nouvelles fleurs à partir du suivi de la carte.
     if (t < cfg.cover) {
       this.camera.updateMatrixWorld();
       this.node.updateWorldMatrix(true, false);
       const project = (x, y) => new Vector3(x, y, 0).applyMatrix4(this.node.matrixWorld).project(this.camera);
-      cfg.printed.forEach(([u, v, size, angle, motif], i) => {
+      cfg.origins.forEach(([u, v], i) => {
         const pos = project(u / 1000 - 0.5, card.ratio / 2 - v / 1000);
-        const origin = this.origins[i].set(((pos.x + 1) * w) / 2, ((1 - pos.y) * h) / 2, 0);
-        const beat = Math.sin(Math.PI * ease((t - i * 0.032) / 0.65));
-        const scale = (1 + beat * cfg.bounce) * (1 - ease((t - cfg.cover + 0.5) / 0.5));
-        // Projeter aussi les deux axes pour suivre une carte inclinée.
-        const axisX = project(u / 1000 - 0.49, card.ratio / 2 - v / 1000);
-        const axisY = project(u / 1000 - 0.5, card.ratio / 2 - v / 1000 - 0.01);
-        c.setTransform(
-          (axisX.x - pos.x) * w * 50,
-          (pos.y - axisX.y) * h * 50,
-          (axisY.x - pos.x) * w * 50,
-          (pos.y - axisY.y) * h * 50,
-          origin.x,
-          origin.y,
-        );
-        const angleRad = (angle * Math.PI) / 180 + beat * cfg.twist * 0.5;
-        c.rotate(angleRad);
-        const width = (size / 1000) * scale;
-        c.drawImage(this.motifs[motif], -width / 2, -width / 2, width, width);
-        c.resetTransform();
+        this.origins[i].set(((pos.x + 1) * w) / 2, ((1 - pos.y) * h) / 2, 0);
       });
     }
     if (t < cfg.spread) return;
     const unit = Math.sqrt((w * h) / this.field.length);
     this.field.forEach((flower) => {
       const { x, y, angle, source, motif } = flower;
-      const start = cfg.spread + Math.sqrt(flower.start) * (cfg.cover - cfg.spread - cfg.growth);
+      const start = cfg.spread + flower.start * (cfg.cover - cfg.spread - cfg.growth);
       if (t < start) return;
       const enter = ease((t - start) / cfg.growth);
       const exit = ease((t - cfg.retreat - flower.exit * (cfg.end - cfg.retreat - cfg.shrink)) / cfg.shrink);
