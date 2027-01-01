@@ -29,6 +29,13 @@
         height: 100%;
         object-fit: cover;
       }
+      #status {
+        position: absolute;
+        inset-inline: 8%;
+        color: white;
+        text-align: center;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
       #card-view {
         width: min(94vw, 1200px, calc((100dvh - 100px) * 1.49));
         max-width: 100%;
@@ -72,10 +79,11 @@
   <body>
     <main id="stage">
       <video id="camera" autoplay muted playsinline hidden></video>
-      <div id="card-view">
+      <div id="card-view" hidden>
         <img id="card-image" src="/carte-visite.png" width="2064" height="1384" alt="Carte de visite de Julien Leonetti" />
         <div id="socials"></div>
       </div>
+      <p id="status" role="status" hidden></p>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
