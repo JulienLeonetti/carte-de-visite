@@ -32,12 +32,30 @@ export const invasion = {
     [11, 625],
   ],
 };
+export const presentation = {
+  projects: [
+    { title: "Affiche.", image: "./affiche-a3.webp", width: 1131, height: 1600, alt: "Affiche A3 sur l'oralité corse à l'ère du numérique" },
+    { title: "Moodboard.", image: "./moodboard.webp", width: 1132, height: 1600, alt: "Moodboard streetwear, mode et culture urbaine" },
+  ],
+  rise: 1.2,
+  soloHold: 2,
+  transition: 1.2,
+  pairHold: 0.4,
+  github: {
+    label: "JulienLeonetti",
+    url: "https://github.com/JulienLeonetti",
+    duration: 0.7,
+  },
+};
+const presentationLength = presentation.rise + presentation.soloHold + presentation.transition;
 export const timeline = [
   { type: "invasion", start: 0, length: invasion.end, x: 0, y: 0, z: 0.002 },
-  { type: "links", start: invasion.end - 0.3, length: 0.8, x: 0, y: -0.43, z: 0.055 },
+  { type: "presentation", start: invasion.end, length: presentationLength, x: 0, y: 0, z: 0.055 },
+  { type: "links", start: invasion.end + presentationLength + presentation.pairHold, length: presentation.github.duration, x: 0, y: 0, z: 0.055 },
 ];
 // Chargement différé pour ne pas retarder la demande de caméra.
 export const registry = {
   invasion: () => import("./elements/FlowerInvasion").then((m) => m.FlowerInvasion),
+  presentation: () => import("./elements/ProjectPresentation").then((m) => m.ProjectPresentation),
   links: () => import("./elements/links").then((m) => m.Links),
 };
