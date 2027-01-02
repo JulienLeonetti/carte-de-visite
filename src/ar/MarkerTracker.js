@@ -1,8 +1,8 @@
 import { Camera, Group, Matrix4 } from "three";
-import { card } from "../config";
+import { card } from "../config/card";
 
 // AR.js suit les points caractéristiques de la carte (Natural Feature Tracking).
-export async function createTracker(root, container, feed) {
+export async function createMarkerTracker(root, container, feed) {
   const { ArToolkitContext } = await import("@ar-js-org/ar.js/three.js/build/ar-threex.mjs");
   const camera = new Camera();
   const marker = new Group();
@@ -22,7 +22,7 @@ export async function createTracker(root, container, feed) {
     detectionMode: "mono",
     canvasWidth: width,
     canvasHeight: height,
-    cameraParametersUrl: new URL("./camera_para.dat", location.href).href,
+    cameraParametersUrl: new URL(card.cameraParametersPath, location.href).href,
     maxDetectionRate: 60,
   });
   const flip = new Matrix4().makeRotationX(Math.PI);
@@ -43,7 +43,7 @@ export async function createTracker(root, container, feed) {
   async function start() {
     await new Promise((resolve) => context.init(resolve));
     const controller = context.arController;
-    const id = await controller.loadNFTMarker(new URL(card.target, location.href).href);
+    const id = await controller.loadNFTMarker(new URL(card.markerPath, location.href).href);
     controller.trackNFTMarkerId(id);
     controller.addEventListener("getNFTMarker", (event) => {
       marker.matrix.fromArray(event.data.matrix).premultiply(flip);

@@ -1,9 +1,9 @@
 import { siGithub } from "simple-icons";
-import { presentation } from "../config";
+import { githubLink } from "../config/projects";
 import { ARElement } from "./ARElement";
 
-export class Links extends ARElement {
-  container = document.getElementById("socials");
+export class GitHubLink extends ARElement {
+  container = document.getElementById("github-link");
   link = document.createElement("a");
 
   async load() {
@@ -14,19 +14,19 @@ export class Links extends ARElement {
     const shape = document.createElementNS(namespace, "path");
     shape.setAttribute("d", siGithub.path);
     icon.append(shape);
-    this.link.href = presentation.github.url;
+    this.link.href = githubLink.url;
     this.link.target = "_blank";
     this.link.rel = "noopener noreferrer";
-    this.link.append(icon, presentation.github.label);
+    this.link.append(icon, githubLink.label);
     this.container.append(this.link);
   }
   show() {
     super.show();
     this.container.style.visibility = "visible";
   }
-  update(p) {
-    this.container.style.opacity = p;
-    this.container.style.transform = `translateY(${12 * (1 - p)}px)`;
+  update(progress) {
+    this.container.style.opacity = progress;
+    this.container.style.transform = `translateY(${12 * (1 - progress)}px)`;
   }
   hide() {
     super.hide();

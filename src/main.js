@@ -1,5 +1,7 @@
-import { openCamera, stopCamera } from "./ar/camera";
-import "./style.css";
+import { openCameraStream, stopCameraStream } from "./ar/CameraStream";
+import "./styles/base.css";
+import "./styles/card.css";
+import "./styles/showcase.css";
 
 const feed = document.getElementById("camera");
 const image = document.getElementById("card-image");
@@ -15,13 +17,13 @@ function showError(error) {
 
 async function launch() {
   try {
-    await openCamera(feed);
+    await openCameraStream(feed);
     // La caméra s'affiche avant le chargement du moteur AR et des médias.
     image.src = image.dataset.src;
-    const { launchExperience } = await import("./ar/experience");
+    const { launchExperience } = await import("./core/Experience");
     await launchExperience(showError);
   } catch (error) {
-    stopCamera(feed);
+    stopCameraStream(feed);
     showError(error);
   }
 }

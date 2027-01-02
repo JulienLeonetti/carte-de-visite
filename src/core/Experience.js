@@ -1,9 +1,10 @@
 import { Group } from "three";
-import { registry, timeline } from "../config";
-import { stopCamera } from "./camera";
-import { createTracker } from "./tracker";
-import { renderCard } from "./cardView";
-import { createAnimationLoop } from "./animationLoop";
+import { cardRevealAt, showcaseStart, timeline } from "../config/timeline";
+import { registry } from "../elements/registry";
+import { stopCameraStream } from "../ar/CameraStream";
+import { createMarkerTracker } from "../ar/MarkerTracker";
+import { projectCard } from "../ar/CardProjector";
+import { createAnimationLoop } from "./AnimationLoop";
 
 export async function launchExperience(onError) {
   const container = document.getElementById("stage");
@@ -22,7 +23,7 @@ export async function launchExperience(onError) {
     } catch (error) {
       console.warn(error);
     } finally {
-      stopCamera(feed);
+      stopCameraStream(feed);
     }
     for (const { element } of tracks) element?.dispose();
     cardView.hidden = true;
@@ -39,14 +40,14 @@ export async function launchExperience(onError) {
   }
 
   try {
-    tracker = await createTracker(root, container, feed);
+    tracker = await createMarkerTracker(root, container, feed);
     root.userData.camera = tracker.camera;
     const loading = tracks.map(async (track) => {
       const Element = await registry[track.cue.type]();
       track.element = new Element(root, track.cue);
       await track.element.load();
     });
-    // Attendre tous les chargements pour pouvoir libérer les ressources en cas d'erreur.
+    // Attendre les chargements avant de gérer une erreur.
     const results = await Promise.allSettled([...loading, tracker.start(), image.decode()]);
     const failed = results.find((result) => result.status === "rejected");
     if (failed) throw failed.reason;
@@ -54,7 +55,8 @@ export async function launchExperience(onError) {
     loop = createAnimationLoop({
       tracker,
       tracks,
-      renderCard: (tracked) => renderCard(container, cardView, root, tracker.camera, tracked),
+      revealAt: cardRevealAt,
+      projectCard: (tracked, elapsed) => projectCard(container, cardView, root, tracker.camera, tracked, elapsed >= showcaseStart),
       onError: fail,
     });
     window.addEventListener("pagehide", pagehide);

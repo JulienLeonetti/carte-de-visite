@@ -1,6 +1,6 @@
 let stopSizing;
 
-export async function openCamera(feed) {
+export async function openCameraStream(feed) {
   if (!navigator.mediaDevices?.getUserMedia) throw Error("Caméra indisponible");
   feed.srcObject = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: "environment" } },
@@ -12,8 +12,7 @@ export async function openCamera(feed) {
     const { videoWidth, videoHeight } = feed;
     const { clientWidth, clientHeight } = stage;
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) return;
-    // Dimensionner aussi le rectangle vidéo lui-même au format cover.
-    // Le débordement est recadré par #stage, y compris sur iOS.
+    // Couvrir tout l'écran, y compris sur iOS.
     const scale = Math.max(clientWidth / videoWidth, clientHeight / videoHeight);
     feed.style.width = `${Math.ceil(videoWidth * scale)}px`;
     feed.style.height = `${Math.ceil(videoHeight * scale)}px`;
@@ -34,7 +33,7 @@ export async function openCamera(feed) {
   await feed.play();
 }
 
-export function stopCamera(feed) {
+export function stopCameraStream(feed) {
   stopSizing?.();
   stopSizing = undefined;
   feed.srcObject?.getTracks().forEach((track) => track.stop());
